@@ -369,6 +369,58 @@
   }
 
   function initLock() {
+    let pinBuffer = "";
+
+    function updatePinDots() {
+      const dots = document.querySelectorAll("#pinDots .pin-dot");
+      dots.forEach((d, idx) => d.classList.toggle("filled", idx < pinBuffer.length));
+    }
+
+    function resetPinPad(clearError = true) {
+      pinBuffer = "";
+      updatePinDots();
+      if (clearError) $("unlockError").classList.add("hidden");
+    }
+
+    async function verifyPinBuffer() {
+      if (!pendingUnlockAccount) return;
+      const entered = pinBuffer;
+      const hash = await hashPin(entered, pendingUnlockAccount.salt);
+      if (hash !== pendingUnlockAccount.passHash) {
+        $("unlockError").classList.remove("hidden");
+        const dotsEl = $("pinDots");
+        dotsEl.classList.remove("shake");
+        void dotsEl.offsetWidth;
+        dotsEl.classList.add("shake");
+        setTimeout(() => resetPinPad(false), 380);
+        return;
+      }
+      try {
+        const raw = safeStorage.getItem(VAULT_PREFIX + pendingUnlockAccount.id);
+        state = await decryptVault(raw, entered, pendingUnlockAccount.salt);
+        activeAccount = pendingUnlockAccount;
+        activePin = entered;
+        resetPinPad(true);
+        $("mizanAuthScreen").classList.add("hidden");
+        updateActiveUserUI();
+        renderAll();
+        showToast(`مرحبًا بعودتك، ${activeAccount.name}`);
+      } catch {
+        $("unlockError").classList.remove("hidden");
+        setTimeout(() => resetPinPad(false), 380);
+      }
+    }
+
+    function pushPinDigit(digit) {
+      if (pinBuffer.length >= 4) return;
+      $("unlockError").classList.add("hidden");
+      pinBuffer += digit;
+      updatePinDots();
+      if (pinBuffer.length === 4) {
+        setTimeout(verifyPinBuffer, 90);
+      }
+    }
+
     renderAuthAccountsList();
     showAuthPanel("select");
     $("mizanAuthScreen").classList.remove("hidden");
@@ -379,12 +431,44 @@
       const acc = getAccounts().find((a) => a.id === btn.dataset.selectAccount);
       if (!acc) return;
       pendingUnlockAccount = acc;
-      $("unlockAvatar").textContent = getInitial(acc.name);
       $("unlockAccountName").textContent = acc.name;
-      $("unlockPasswordInput").value = "";
-      $("unlockError").classList.add("hidden");
+      if ($("unlockAccountNameSub")) $("unlockAccountNameSub").textContent = acc.name;
+      resetPinPad(true);
       showAuthPanel("unlock");
-      setTimeout(() => $("unlockPasswordInput").focus(), 60);
+    });
+
+    $("pinKeypad").addEventListener("click", (e) => {
+      const digitBtn = e.target.closest("[data-pin-digit]");
+      if (digitBtn) {
+        pushPinDigit(digitBtn.dataset.pinDigit);
+        return;
+      }
+      const actBtn = e.target.closest("[data-pin-action]");
+      if (actBtn) {
+        if (actBtn.dataset.pinAction === "clear") {
+          resetPinPad(true);
+        } else if (actBtn.dataset.pinAction === "backspace") {
+          pinBuffer = pinBuffer.slice(0, -1);
+          updatePinDots();
+        }
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if ($("mizanAuthScreen").classList.contains("hidden")) return;
+      if ($("authUnlockPanel").classList.contains("hidden")) return;
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        pushPinDigit(e.key);
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        pinBuffer = pinBuffer.slice(0, -1);
+        updatePinDots();
+      } else if (e.key === "Escape") {
+        pendingUnlockAccount = null;
+        resetPinPad(true);
+        showAuthPanel("select");
+      }
     });
 
     $("btnShowCreateAccount").addEventListener("click", () => {
@@ -396,6 +480,7 @@
 
     $("btnBackToAccountsFromUnlock").addEventListener("click", () => {
       pendingUnlockAccount = null;
+      resetPinPad(true);
       showAuthPanel("select");
     });
 
@@ -408,16 +493,16 @@
       const errEl = $("createAccountError");
       errEl.classList.add("hidden");
       const name = $("newAccountName").value.trim();
-      const pin = $("newAccountPin").value;
-      const conf = $("newAccountPinConfirm").value;
+      const pin = $("newAccountPin").value.trim();
+      const conf = $("newAccountPinConfirm").value.trim();
 
       if (!name) {
         errEl.textContent = "يرجى إدخال اسم الحساب";
         errEl.classList.remove("hidden");
         return;
       }
-      if (!pin || pin.length < 4) {
-        errEl.textContent = "يجب أن يكون الرقم السري 4 أحرف أو أرقام على الأقل";
+      if (!/^[0-9]{4}$/.test(pin)) {
+        errEl.textContent = "يجب أن يتكون الرقم السري من 4 أرقام فقط (مثال: 1234)";
         errEl.classList.remove("hidden");
         return;
       }
@@ -446,31 +531,6 @@
       showToast(`مرحبًا بك يا ${name} في مصاريف`);
     });
 
-    $("unlockForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!pendingUnlockAccount) return;
-      const entered = $("unlockPasswordInput").value;
-      const hash = await hashPin(entered, pendingUnlockAccount.salt);
-      if (hash !== pendingUnlockAccount.passHash) {
-        $("unlockError").classList.remove("hidden");
-        return;
-      }
-      try {
-        const raw = safeStorage.getItem(VAULT_PREFIX + pendingUnlockAccount.id);
-        state = await decryptVault(raw, entered, pendingUnlockAccount.salt);
-        activeAccount = pendingUnlockAccount;
-        activePin = entered;
-        $("unlockError").classList.add("hidden");
-        $("unlockPasswordInput").value = "";
-        $("mizanAuthScreen").classList.add("hidden");
-        updateActiveUserUI();
-        renderAll();
-        showToast(`مرحبًا بعودتك، ${activeAccount.name}`);
-      } catch {
-        $("unlockError").classList.remove("hidden");
-      }
-    });
-
     $("btnLockNow").addEventListener("click", lockToAccountSelector);
     $("btnSwitchAccount").addEventListener("click", lockToAccountSelector);
 
@@ -488,8 +548,8 @@
         errEl.classList.remove("hidden");
         return;
       }
-      if (!newVal || newVal.length < 4) {
-        errEl.textContent = "يجب أن يكون الرقم السري 4 أحرف أو أرقام على الأقل";
+      if (!/^[0-9]{4}$/.test(newVal)) {
+        errEl.textContent = "يجب أن يتكون الرقم السري الجديد من 4 أرقام فقط";
         errEl.classList.remove("hidden");
         return;
       }

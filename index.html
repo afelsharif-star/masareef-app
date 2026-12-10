@@ -37,41 +37,50 @@
         <button type="button" id="btnShowCreateAccount" class="mizan-create-btn">+ إنشاء حساب شخصي جديد</button>
       </div>
 
-      <!-- Panel 2: Unlock Account -->
-      <div id="authUnlockPanel" class="mizan-glass-card hidden">
-        <div class="mizan-account-left" style="margin-bottom:4px">
-          <div id="unlockAvatar" class="mizan-avatar">A</div>
-          <div>
-            <div id="unlockAccountName" class="mizan-account-name">حساب</div>
-            <div class="mizan-account-meta">أدخل الرقم السري لفك تشفير بياناتك</div>
-          </div>
+      <!-- Panel 2: Unlock Account (4-Digit PIN Keypad) -->
+      <div id="authUnlockPanel" class="pin-unlock-wrap hidden">
+        <h2 id="unlockAccountName" class="pin-unlock-name">حساب</h2>
+        <p class="pin-unlock-sub">أدخل الرقم السري لحساب «<span id="unlockAccountNameSub"></span>»</p>
+        <div id="pinDots" class="pin-dots" aria-label="الرقم السري">
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
         </div>
-        <form id="unlockForm" class="form-stack" novalidate>
-          <input type="password" id="unlockPasswordInput" placeholder="أدخل الرقم السري أو كلمة المرور" autocomplete="current-password" required />
-          <p id="unlockError" class="form-error hidden">الرقم السري غير صحيح، حاول مرة أخرى.</p>
-          <div class="mizan-auth-actions">
-            <button type="submit" class="btn btn-gold" style="flex:1">فتح الحساب</button>
-            <button type="button" id="btnBackToAccountsFromUnlock" class="btn btn-secondary" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.22)">رجوع</button>
-          </div>
-        </form>
+        <p id="unlockError" class="form-error hidden" style="color:#ffb3b3;margin:-6px 0 2px">الرقم السري غير صحيح، حاول مرة أخرى.</p>
+        <div class="pin-keypad" id="pinKeypad">
+          <button type="button" class="pin-key" data-pin-digit="1">1</button>
+          <button type="button" class="pin-key" data-pin-digit="2">2</button>
+          <button type="button" class="pin-key" data-pin-digit="3">3</button>
+          <button type="button" class="pin-key" data-pin-digit="4">4</button>
+          <button type="button" class="pin-key" data-pin-digit="5">5</button>
+          <button type="button" class="pin-key" data-pin-digit="6">6</button>
+          <button type="button" class="pin-key" data-pin-digit="7">7</button>
+          <button type="button" class="pin-key" data-pin-digit="8">8</button>
+          <button type="button" class="pin-key" data-pin-digit="9">9</button>
+          <button type="button" class="pin-key pin-key-action" data-pin-action="clear">مسح</button>
+          <button type="button" class="pin-key" data-pin-digit="0">0</button>
+          <button type="button" class="pin-key pin-key-action" data-pin-action="backspace" aria-label="حذف رقم">⌫</button>
+        </div>
+        <button type="button" id="btnBackToAccountsFromUnlock" class="pin-back-link">← العودة لقائمة الحسابات</button>
       </div>
 
       <!-- Panel 3: Create New Account -->
       <div id="authCreatePanel" class="mizan-glass-card hidden">
         <h3>إنشاء حساب شخصي جديد</h3>
-        <p class="mizan-glass-sub">سيتم تشفير بيانات مصاريفك والذهب والزكاة محليًا برقمك السري.</p>
+        <p class="mizan-glass-sub">سيتم تشفير بيانات مصاريفك والذهب والزكاة محليًا برقمك السري (4 أرقام).</p>
         <form id="createAccountForm" class="form-stack" novalidate>
           <div class="form-group">
             <label for="newAccountName">الاسم</label>
             <input type="text" id="newAccountName" maxlength="40" placeholder="مثال: Ahmed Farghaly" required />
           </div>
           <div class="form-group">
-            <label for="newAccountPin">الرقم السري (4 أحرف أو أرقام على الأقل)</label>
-            <input type="password" id="newAccountPin" placeholder="أدخل الرقم السري" required />
+            <label for="newAccountPin">الرقم السري (4 أرقام)</label>
+            <input type="password" id="newAccountPin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="مثال: 1234" required />
           </div>
           <div class="form-group">
-            <label for="newAccountPinConfirm">تأكيد الرقم السري</label>
-            <input type="password" id="newAccountPinConfirm" placeholder="أعد إدخال الرقم السري" required />
+            <label for="newAccountPinConfirm">تأكيد الرقم السري (4 أرقام)</label>
+            <input type="password" id="newAccountPinConfirm" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="أعد إدخال الأرقام الأربعة" required />
           </div>
           <p id="createAccountError" class="form-error hidden"></p>
           <div class="mizan-auth-actions">
