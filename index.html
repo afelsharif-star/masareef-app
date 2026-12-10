@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b544d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="مصاريف — تطبيق موحد بحسابات مشفرة مستقلة لإدارة مصاريف البيت والبنوك ومحفظة الذهب والزكاة" />
+  <title>مصاريف — مصاريفي • الذهب • زكاتي</title>
+  <link rel="icon" type="image/webp" href="icon.webp" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Multi-User Encrypted Account Screen -->
+  <div id="mizanAuthScreen" class="mizan-auth-screen" role="dialog" aria-modal="true" aria-labelledby="mizanAuthTitle">
+    <div class="mizan-auth-wrap">
+      <div class="mizan-logo-box" style="padding:0;overflow:hidden">
+        <img src="icon.webp" alt="مصاريف" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit" />
+      </div>
+      <h1 id="mizanAuthTitle" class="mizan-auth-title">مصاريف</h1>
+      <div class="mizan-privacy-pill">
+        <span>🔒</span>
+        <span>كل مستخدم بحساب مستقل ومشفّر على جهازه فقط – لا تُشارك بياناتك مع أحد</span>
+      </div>
+
+      <!-- Panel 1: Select Account -->
+      <div id="authSelectPanel" class="mizan-glass-card">
+        <h3>اختر حسابك الشخصي</h3>
+        <p class="mizan-glass-sub">بيانات كل حساب مشفّرة ومفصولة تماماً برقمه السري الخاص.</p>
+        <div id="authAccountsList" class="mizan-accounts-list"></div>
+        <button type="button" id="btnShowCreateAccount" class="mizan-create-btn">+ إنشاء حساب شخصي جديد</button>
+      </div>
+
+      <!-- Panel 2: Unlock Account -->
+      <div id="authUnlockPanel" class="mizan-glass-card hidden">
+        <div class="mizan-account-left" style="margin-bottom:4px">
+          <div id="unlockAvatar" class="mizan-avatar">A</div>
+          <div>
+            <div id="unlockAccountName" class="mizan-account-name">حساب</div>
+            <div class="mizan-account-meta">أدخل الرقم السري لفك تشفير بياناتك</div>
+          </div>
+        </div>
+        <form id="unlockForm" class="form-stack" novalidate>
+          <input type="password" id="unlockPasswordInput" placeholder="أدخل الرقم السري أو كلمة المرور" autocomplete="current-password" required />
+          <p id="unlockError" class="form-error hidden">الرقم السري غير صحيح، حاول مرة أخرى.</p>
+          <div class="mizan-auth-actions">
+            <button type="submit" class="btn btn-gold" style="flex:1">فتح الحساب</button>
+            <button type="button" id="btnBackToAccountsFromUnlock" class="btn btn-secondary" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.22)">رجوع</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Panel 3: Create New Account -->
+      <div id="authCreatePanel" class="mizan-glass-card hidden">
+        <h3>إنشاء حساب شخصي جديد</h3>
+        <p class="mizan-glass-sub">سيتم تشفير بيانات مصاريفك والذهب والزكاة محليًا برقمك السري.</p>
+        <form id="createAccountForm" class="form-stack" novalidate>
+          <div class="form-group">
+            <label for="newAccountName">الاسم</label>
+            <input type="text" id="newAccountName" maxlength="40" placeholder="مثال: Ahmed Farghaly" required />
+          </div>
+          <div class="form-group">
+            <label for="newAccountPin">الرقم السري (4 أحرف أو أرقام على الأقل)</label>
+            <input type="password" id="newAccountPin" placeholder="أدخل الرقم السري" required />
+          </div>
+          <div class="form-group">
+            <label for="newAccountPinConfirm">تأكيد الرقم السري</label>
+            <input type="password" id="newAccountPinConfirm" placeholder="أعد إدخال الرقم السري" required />
+          </div>
+          <p id="createAccountError" class="form-error hidden"></p>
+          <div class="mizan-auth-actions">
+            <button type="submit" class="btn btn-gold" style="flex:1">إنشاء الحساب والدخول</button>
+            <button type="button" id="btnBackToAccountsFromCreate" class="btn btn-secondary" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.22)">رجوع</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">
+          <img src="icon.webp" alt="مصاريف" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit" />
+        </div>
+        <div class="brand-text">
+          <h1>مصاريف</h1>
+          <span class="brand-sub">مصاريفي • الذهب • زكاتي</span>
+        </div>
+      </div>
+
+      <!-- Global Topbar Actions -->
+      <div class="topbar-actions">
+        <button type="button" id="btnSwitchAccount" class="user-pill-btn" title="تبديل الحساب أو قفل التطبيق">
+          <span id="activeUserAvatar" class="user-pill-avatar">م</span>
+          <span id="activeUserName" class="user-pill-name">حسابي</span>
+        </button>
+        <button type="button" id="btnLockNow" class="icon-btn" title="قفل وتبديل الحساب" aria-label="قفل وتبديل الحساب">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </button>
+        <button type="button" id="btnThemeToggle" class="icon-btn" title="تبديل المظهر" aria-label="تبديل المظهر">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- ================================================================
+         VIEW 1: HOME OVERVIEW (الرئيسية)
+         ================================================================ -->
+    <section id="view-home" class="app-view active" aria-label="الملخص العام">
+      <div class="hero-banner hero-emerald">
+        <div class="hero-top-row">
+          <span class="hero-eyebrow">الملخص المالي الشامل (البنوك والنقدي + الذهب)</span>
+          <span class="hero-badge" id="homeDateBadge">اليوم</span>
+        </div>
+        <div class="dual-totals">
+          <div>
+            <span class="total-label">إجمالي الأرصدة والذهب بالريال السعودي</span>
+            <div class="total-value-row">
+              <span id="homeNetSar" class="total-amount">0.00</span>
+              <span class="total-unit">ر.س</span>
+            </div>
+          </div>
+          <div class="total-divider" aria-hidden="true"></div>
+          <div>
+            <span class="total-label">إجمالي الأرصدة والذهب بالجنيه المصري</span>
+            <div class="total-value-row">
+              <span id="homeNetEgp" class="total-amount gold-text">0.00</span>
+              <span class="total-unit">ج.م</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-meta-strip">
+          <div class="meta-chips">
+            <span class="meta-chip">وزن الذهب: <strong id="homeGoldGrams">0</strong> جم</span>
+            <span class="meta-chip">الزكاة المتبقية: <strong id="homeZakatRem">0</strong> ج.م</span>
+            <span class="meta-chip">السلف النشطة: <strong id="homeActiveLoans">0</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unified Alerts Feed -->
+      <div id="homeAlertsContainer" class="alerts-stack hidden"></div>
+
+      <!-- Live Exchange Rates Strip (EGP vs SAR & USD) -->
+      <section class="fx-strip" aria-label="أسعار الصرف المباشرة">
+        <div class="fx-strip-head">
+          <span class="fx-title"><i class="fx-live-dot"></i> أسعار الصرف المباشرة مقابل الجنيه المصري</span>
+          <div class="fx-meta-right">
+            <span id="homeFxTime">جاري التحديث...</span>
+            <button type="button" id="btnRefreshFx" class="text-link">تحديث الآن</button>
+          </div>
+        </div>
+        <div class="fx-rates-grid">
+          <div class="fx-rate-card">
+            <div class="fx-pair">الريال السعودي<small>1 SAR → EGP</small></div>
+            <div class="fx-val"><span id="homeRateSarEgp">13.39</span> <small>ج.م</small></div>
+          </div>
+          <div class="fx-rate-card">
+            <div class="fx-pair">الدولار الأمريكي<small>1 USD → EGP</small></div>
+            <div class="fx-val"><span id="homeRateUsdEgp">50.20</span> <small>ج.م</small></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Action Tiles -->
+      <div class="quick-actions-grid">
+        <button type="button" class="quick-action-tile" data-quick-action="add-expense">
+          <span class="quick-action-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </span>
+          <span>مصروف جديد</span>
+        </button>
+        <button type="button" class="quick-action-tile" data-quick-action="add-deposit">
+          <span class="quick-action-icon teal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </span>
+          <span>إضافة رصيد</span>
+        </button>
+        <button type="button" class="quick-action-tile" data-quick-action="add-gold">
+          <span class="quick-action-icon gold">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 18 21 6 21 2 8.5 12 2"/></svg>
+          </span>
+          <span>إضافة ذهب</span>
+        </button>
+        <button type="button" class="quick-action-tile" data-quick-action="add-zakat">
+          <span class="quick-action-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 5.3 5.9.9-4.3 4.2 1 5.8L12 15.4 6.8 18.2l1-5.8-4.3-4.2 5.9-.9L12 2z"/></svg>
+          </span>
+          <span>مصروف زكاة</span>
+        </button>
+      </div>
+
+      <!-- 3 Module Summary Cards -->
+      <div class="overview-modules-grid">
+        <article class="card module-summary-card">
+          <div>
+            <div class="card-head">
+              <div>
+                <h3>مصاريفي والبنوك</h3>
+                <p class="card-sub">حسابات الريال والجنيه ومصاريف الشهر</p>
+              </div>
+              <button type="button" class="text-link" data-jump-tab="expenses">فتح ←</button>
+            </div>
+            <div class="module-kpi-list">
+              <div class="module-kpi-row"><span>أرصدة الريال</span><strong id="ovBankSar">0 ر.س</strong></div>
+              <div class="module-kpi-row"><span>أرصدة الجنيه</span><strong id="ovBankEgp">0 ج.م</strong></div>
+              <div class="module-kpi-row"><span>مصاريف الشهر (ريال)</span><strong id="ovExpSar">0 ر.س</strong></div>
+              <div class="module-kpi-row"><span>مصاريف الشهر (جنيه)</span><strong id="ovExpEgp">0 ج.م</strong></div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-full btn-sm" data-jump-tab="expenses">إدارة المصاريف والبنوك</button>
+        </article>
+
+        <article class="card module-summary-card">
+          <div>
+            <div class="card-head">
+              <div>
+                <h3>محفظة الذهب</h3>
+                <p class="card-sub">الأسعار المباشرة وتقييم القطع</p>
+              </div>
+              <button type="button" class="text-link gold" data-jump-tab="gold">فتح ←</button>
+            </div>
+            <div class="module-kpi-list">
+              <div class="module-kpi-row"><span>القيمة بالجنيه</span><strong id="ovGoldEgp">0 ج.م</strong></div>
+              <div class="module-kpi-row"><span>القيمة بالريال</span><strong id="ovGoldSar">0 ر.س</strong></div>
+              <div class="module-kpi-row"><span>عيار 21 الآن</span><strong id="ovGold21">0 ج.م</strong></div>
+              <div class="module-kpi-row"><span>إجمالي الوزن</span><strong id="ovGoldWeight">0 جم</strong></div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-full btn-sm" data-jump-tab="gold">إدارة محفظة الذهب</button>
+        </article>
+
+        <article class="card module-summary-card">
+          <div>
+            <div class="card-head">
+              <div>
+                <h3>زكاتي</h3>
+                <p class="card-sub">الزكاة السنوية والمصاريف الخيرية</p>
+              </div>
+              <button type="button" class="text-link" data-jump-tab="zakat">فتح ←</button>
+            </div>
+            <div class="module-kpi-list">
+              <div class="module-kpi-row"><span>مبلغ الزكاة السنوي</span><strong id="ovZakatTarget">0 ج.م</strong></div>
+              <div class="module-kpi-row"><span>تم إخراجه حتى الآن</span><strong id="ovZakatSpent">0 ج.م</strong></div>
+              <div class="module-kpi-row"><span>المتبقي للإخراج</span><strong id="ovZakatRem">0 ج.م</strong></div>
+              <div class="module-kpi-row"><span>نسبة الإنجاز</span><strong id="ovZakatPct">0%</strong></div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-full btn-sm" data-jump-tab="zakat">إدارة مصاريف الزكاة</button>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 2: MASARIFI (مصاريفي — البنوك والمصاريف والسلف)
+         ================================================================ -->
+    <section id="view-expenses" class="app-view" aria-label="مصاريفي">
+      <div class="view-header">
+        <div>
+          <h2>مصاريفي وحسابات البنوك</h2>
+          <p>تُخصم المصاريف وتُضاف الإيداعات تلقائيًا على رصيد الحساب المختار</p>
+        </div>
+        <div class="view-header-actions">
+          <div class="month-switcher">
+            <button type="button" id="expPrevMonth" class="icon-btn" aria-label="الشهر السابق">‹</button>
+            <button type="button" id="expMonthLabel" class="month-label-btn">ديسمبر 2026</button>
+            <button type="button" id="expNextMonth" class="icon-btn" aria-label="الشهر التالي">›</button>
+          </div>
+          <button type="button" id="btnOpenDeposit" class="btn btn-primary btn-sm">+ إضافة رصيد</button>
+          <button type="button" id="btnOpenLoan" class="btn btn-secondary btn-sm">تسجيل سلفة</button>
+        </div>
+      </div>
+
+      <!-- Dynamic Budget Alerts -->
+      <div id="expAlertsContainer" class="alerts-stack hidden"></div>
+
+      <!-- 5 Bank & Cash Account Cards -->
+      <div id="banksGrid" class="banks-grid"></div>
+
+      <!-- Hero Summary + Quick Add Form -->
+      <div class="workspace-grid">
+        <!-- Quick Add Expense Form -->
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3 id="expFormTitle">تسجيل مصروف سريع</h3>
+              <p class="card-sub">اختر الحساب وأضف المصروف في ثوانٍ</p>
+            </div>
+            <button type="button" id="btnCancelExpEdit" class="text-link danger hidden">إلغاء التعديل</button>
+          </div>
+
+          <form id="expenseForm" class="form-stack" novalidate>
+            <input type="hidden" id="editingExpId" value="" />
+
+            <div class="form-group">
+              <label>البنك أو النقدي</label>
+              <div id="expBankPicker" class="chip-grid"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="expAmount">المبلغ</label>
+              <div class="input-with-unit">
+                <input type="number" id="expAmount" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required />
+                <span id="expCurrencySuffix" class="unit-tag">ر.س</span>
+              </div>
+              <div class="chip-grid" id="expQuickAmounts">
+                <button type="button" class="chip-btn" data-add="20">+20</button>
+                <button type="button" class="chip-btn" data-add="50">+50</button>
+                <button type="button" class="chip-btn" data-add="100">+100</button>
+                <button type="button" class="chip-btn" data-add="250">+250</button>
+                <button type="button" class="chip-btn" data-add="500">+500</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>الفئة</label>
+              <div id="expCatPicker" class="chip-grid"></div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="expNote">ملاحظة قصيرة</label>
+                <input type="text" id="expNote" maxlength="80" placeholder="مثال: مقاضي البيت، فاتورة..." />
+              </div>
+              <div class="form-group">
+                <label for="expDate">التاريخ</label>
+                <input type="date" id="expDate" required />
+              </div>
+            </div>
+
+            <button type="submit" id="btnSubmitExp" class="btn btn-primary btn-full">إضافة المصروف</button>
+          </form>
+        </article>
+
+        <!-- Monthly Summary -->
+        <div class="form-stack">
+          <div class="hero-banner hero-emerald" style="margin-bottom:0">
+            <div class="hero-top-row">
+              <span class="hero-eyebrow">ملخص مصاريف الشهر</span>
+              <span class="hero-badge" id="expMonthCountBadge">0 مصروف</span>
+            </div>
+            <div class="dual-totals">
+              <div>
+                <span class="total-label">إجمالي الريال (الراجحي + الأهلي + نقدي)</span>
+                <div class="total-value-row">
+                  <span id="expTotalSar" class="total-amount">0.00</span>
+                  <span class="total-unit">ر.س</span>
+                </div>
+              </div>
+              <div class="total-divider" aria-hidden="true"></div>
+              <div>
+                <span class="total-label">إجمالي الجنيه (الأهلي المصري + نقدي)</span>
+                <div class="total-value-row">
+                  <span id="expTotalEgp" class="total-amount gold-text">0.00</span>
+                  <span class="total-unit">ج.م</span>
+                </div>
+              </div>
+            </div>
+            <div class="hero-meta-strip">
+              <div class="meta-chips">
+                <span class="meta-chip">أكثر فئة: <strong id="expTopCat">—</strong></span>
+                <span class="meta-chip">أكثر حساب: <strong id="expTopBank">—</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loans / Advances Section (السلف) -->
+      <article class="card" style="margin-bottom:18px">
+        <div class="card-head">
+          <div>
+            <h3>السلف</h3>
+            <p class="card-sub">متابعة السلف القائمة والمسدّدة (لك عند غيرك / عليك لغيرك)</p>
+          </div>
+          <button type="button" id="btnAddLoanInline" class="btn btn-secondary btn-sm">+ تسجيل سلفة</button>
+        </div>
+        <div id="loansList" class="entries-list"></div>
+      </article>
+
+      <!-- Expenses & Deposits Ledger -->
+      <article class="card">
+        <div class="ledger-toolbar">
+          <div class="segmented-control cols-2" style="max-width:310px">
+            <button type="button" class="seg-btn active" data-exp-ledger="expenses">سجل المصاريف</button>
+            <button type="button" class="seg-btn" data-exp-ledger="deposits">الإيداعات المضافة</button>
+          </div>
+          <div class="view-header-actions" style="flex:1;justify-content:flex-end">
+            <input type="search" id="expSearch" placeholder="ابحث في الملاحظات..." style="max-width:220px" />
+            <select id="expSort" style="max-width:150px">
+              <option value="date-desc">الأحدث أولاً</option>
+              <option value="date-asc">الأقدم أولاً</option>
+              <option value="amount-desc">الأعلى مبلغًا</option>
+              <option value="amount-asc">الأقل مبلغًا</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="expBankFilters" class="ledger-filters"></div>
+        <div id="expCatFilters" class="ledger-filters"></div>
+        <div id="expLedgerList" class="entries-list"></div>
+      </article>
+    </section>
+
+    <!-- ================================================================
+         VIEW 3: GOLD (الذهب — الأسعار والمحفظة وزكاة الذهب)
+         ================================================================ -->
+    <section id="view-gold" class="app-view" aria-label="الذهب">
+      <div class="view-header">
+        <div>
+          <h2>الذهب — الأسعار والمحفظة</h2>
+          <p>تقييم مباشر لمحفظتك بالجنيه المصري والريال السعودي والدولار</p>
+        </div>
+        <div class="view-header-actions">
+          <button type="button" id="btnRefreshGold" class="btn btn-gold btn-sm">تحديث الأسعار المباشرة</button>
+        </div>
+      </div>
+
+      <!-- Gold Hero Summary -->
+      <div class="hero-banner hero-gold">
+        <div class="hero-top-row">
+          <span class="hero-eyebrow">القيمة الإجمالية المباشرة لمحفظة الذهب</span>
+          <span class="hero-badge" id="goldUpdatedBadge">أسعار محلية جاهزة</span>
+        </div>
+        <div class="dual-totals">
+          <div>
+            <span class="total-label">الإجمالي بالجنيه المصري</span>
+            <div class="total-value-row">
+              <span id="goldTotalEgp" class="total-amount gold-text">0.00</span>
+              <span class="total-unit">ج.م</span>
+            </div>
+          </div>
+          <div class="total-divider" aria-hidden="true"></div>
+          <div>
+            <span class="total-label">الإجمالي بالريال السعودي</span>
+            <div class="total-value-row">
+              <span id="goldTotalSar" class="total-amount gold-text">0.00</span>
+              <span class="total-unit">ر.س</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-meta-strip">
+          <div class="meta-chips">
+            <span class="meta-chip">الوزن: <strong id="goldTotalGrams">0</strong> جم</span>
+            <span class="meta-chip">القطع: <strong id="goldTotalCount">0</strong></span>
+            <span class="meta-chip">بالدولار: <strong id="goldTotalUsd">$0.00</strong></span>
+          </div>
+          <div>
+            <div class="dist-bar" aria-label="توزيع الأعيرة">
+              <div id="goldBar24" class="dist-seg-24" style="width:0%"></div>
+              <div id="goldBar21" class="dist-seg-21" style="width:0%"></div>
+              <div id="goldBar18" class="dist-seg-18" style="width:0%"></div>
+            </div>
+            <div style="font-size:0.74rem;opacity:0.85;margin-top:4px;display:flex;gap:10px">
+              <span>24: <b id="goldG24">0</b> جم</span>
+              <span>21: <b id="goldG21">0</b> جم</span>
+              <span>18: <b id="goldG18">0</b> جم</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gold Zakat Due Alert Banner -->
+      <div id="goldZakatBanner" class="alert-banner gold-alert hidden" style="margin-bottom:16px">
+        <div class="alert-body">
+          <strong>تنبيه زكاة الذهب (2.5%): <span id="goldZakatSummary"></span></strong>
+          <p id="goldZakatNisab"></p>
+        </div>
+        <div class="view-header-actions">
+          <strong id="goldZakatAmounts" style="color:var(--gold)"></strong>
+          <button type="button" id="btnSyncGoldZakat" class="btn btn-gold btn-sm">إضافة إلى زكاتي</button>
+        </div>
+      </div>
+
+      <!-- Ounce & Exchange Rate Controls -->
+      <div class="card" style="margin-bottom:14px">
+        <div class="ounce-bar" style="margin-bottom:0">
+          <div class="form-group">
+            <label for="inputOunceUsd">سعر الأونصة عالميًا (XAU/USD)</label>
+            <div class="input-with-unit">
+              <input type="number" id="inputOunceUsd" step="0.01" min="0" />
+              <span class="unit-tag">USD</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="inputUsdEgp">سعر الدولار بالجنيه المصري</label>
+            <div class="input-with-unit">
+              <input type="number" id="inputUsdEgp" step="0.01" min="0" />
+              <span class="unit-tag">ج.م</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="inputUsdSar">سعر الدولار بالريال السعودي</label>
+            <div class="input-with-unit">
+              <input type="number" id="inputUsdSar" step="0.01" min="0" />
+              <span class="unit-tag">ر.س</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Karat Price Cards -->
+      <div class="karat-grid">
+        <article class="karat-card" data-select-karat="24">
+          <span class="karat-badge">عيار 24 — سبائك</span>
+          <div class="karat-price-main"><span id="price24Egp">0.00</span> <small>ج.م / جم</small></div>
+          <div class="karat-price-sub"><span id="price24Sar">0.00</span> ر.س / جم</div>
+        </article>
+        <article class="karat-card featured" data-select-karat="21">
+          <span class="karat-badge">عيار 21 — الأكثر تداولاً</span>
+          <div class="karat-price-main"><span id="price21Egp">0.00</span> <small>ج.م / جم</small></div>
+          <div class="karat-price-sub"><span id="price21Sar">0.00</span> ر.س / جم</div>
+        </article>
+        <article class="karat-card" data-select-karat="18">
+          <span class="karat-badge">عيار 18 — مشغولات</span>
+          <div class="karat-price-main"><span id="price18Egp">0.00</span> <small>ج.م / جم</small></div>
+          <div class="karat-price-sub"><span id="price18Sar">0.00</span> ر.س / جم</div>
+        </article>
+      </div>
+
+      <!-- Gold Add Form + Holdings List -->
+      <div class="workspace-grid">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3 id="goldFormTitle">إضافة ذهب جديد</h3>
+              <p class="card-sub">أدخل الوزن والعيار لحساب السعر الفوري</p>
+            </div>
+            <button type="button" id="btnCancelGoldEdit" class="text-link danger hidden">إلغاء التعديل</button>
+          </div>
+
+          <form id="goldForm" class="form-stack" novalidate>
+            <input type="hidden" id="editingGoldId" value="" />
+
+            <div class="form-group">
+              <label>العيار</label>
+              <div class="segmented-control" id="goldKaratSeg">
+                <button type="button" class="seg-btn gold" data-karat="24">عيار 24</button>
+                <button type="button" class="seg-btn gold active" data-karat="21">عيار 21</button>
+                <button type="button" class="seg-btn gold" data-karat="18">عيار 18</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="goldGrams">الوزن بالجرام</label>
+              <div class="input-with-unit">
+                <input type="number" id="goldGrams" inputmode="decimal" step="0.01" min="0.01" placeholder="مثال: 10" required />
+                <span class="unit-tag">جرام</span>
+              </div>
+            </div>
+
+            <div class="live-preview-box">
+              <div class="live-preview-row"><span>السعر الفوري بالجنيه المصري</span><strong id="goldPrevEgp">0.00 ج.م</strong></div>
+              <div class="live-preview-row"><span>السعر الفوري بالريال السعودي</span><strong id="goldPrevSar">0.00 ر.س</strong></div>
+            </div>
+
+            <div class="form-group">
+              <label for="goldWork">نوع القطعة</label>
+              <div class="chip-grid" id="goldWorkChips">
+                <button type="button" class="chip-btn gold active" data-work="سبيكة">سبيكة</button>
+                <button type="button" class="chip-btn gold" data-work="جنيه ذهب">جنيه ذهب</button>
+                <button type="button" class="chip-btn gold" data-work="مشغولات">مشغولات</button>
+                <button type="button" class="chip-btn gold" data-work="خاتم">خاتم</button>
+                <button type="button" class="chip-btn gold" data-work="غويشة">غويشة</button>
+                <button type="button" class="chip-btn gold" data-work="أخرى">أخرى</button>
+              </div>
+              <input type="text" id="goldWork" value="سبيكة" placeholder="مثال: سبيكة BTC، جنيه ذهب..." />
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="goldPaid">مبلغ الشراء (اختياري)</label>
+                <input type="number" id="goldPaid" inputmode="decimal" step="0.01" min="0" placeholder="لحساب الربح" />
+              </div>
+              <div class="form-group">
+                <label for="goldPaidCurrency">عملة الشراء</label>
+                <select id="goldPaidCurrency">
+                  <option value="EGP">جنيه مصري</option>
+                  <option value="SAR">ريال سعودي</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="goldBuyDate">تاريخ الشراء</label>
+                <input type="date" id="goldBuyDate" />
+              </div>
+              <div class="form-group">
+                <label for="goldNote">ملاحظة قصيرة</label>
+                <input type="text" id="goldNote" maxlength="100" placeholder="مثال: هدية أو ادخار" />
+              </div>
+            </div>
+
+            <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;color:var(--text-secondary)">
+              <input type="checkbox" id="goldNoDate" style="width:auto" />
+              <span>لا يوجد تاريخ شراء محدد</span>
+            </label>
+
+            <button type="submit" id="btnSubmitGold" class="btn btn-gold btn-full">إضافة إلى المحفظة</button>
+          </form>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>سجل محفظة الذهب</h3>
+              <p class="card-sub">تُحدَّث القيم والأرباح تلقائيًا مع السعر</p>
+            </div>
+            <div class="chip-grid" id="goldFilterTabs">
+              <button type="button" class="chip-btn gold active" data-gfilter="all">الكل</button>
+              <button type="button" class="chip-btn gold" data-gfilter="24">24</button>
+              <button type="button" class="chip-btn gold" data-gfilter="21">21</button>
+              <button type="button" class="chip-btn gold" data-gfilter="18">18</button>
+            </div>
+          </div>
+          <div id="goldEntriesList" class="entries-list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 4: ZAKAT (زكاتي — مصاريف الزكاة السنوية والشهرية)
+         ================================================================ -->
+    <section id="view-zakat" class="app-view" aria-label="زكاتي">
+      <div class="view-header">
+        <div>
+          <h2>زكاتي — متابعة مصاريف الزكاة</h2>
+          <p>متابعة هادئة وواضحة للزكاة السنوية والمصاريف الشهرية</p>
+        </div>
+        <div class="view-header-actions">
+          <div class="month-switcher">
+            <button type="button" id="zakPrevMonth" class="icon-btn" aria-label="الشهر السابق">‹</button>
+            <button type="button" id="zakMonthLabel" class="month-label-btn">ديسمبر 2026</button>
+            <button type="button" id="zakNextMonth" class="icon-btn" aria-label="الشهر التالي">›</button>
+          </div>
+          <button type="button" id="btnOpenZakatBudget" class="btn btn-primary btn-sm">إعداد الزكاة السنوية</button>
+        </div>
+      </div>
+
+      <!-- Zakat Alert Banner -->
+      <div id="zakatAlertBanner" class="alert-banner hidden" style="margin-bottom:16px">
+        <div class="alert-body">
+          <strong id="zakatAlertTitle">تنبيه الزكاة السنوية</strong>
+          <p id="zakatAlertMsg"></p>
+        </div>
+        <button type="button" id="btnAdjustZakatFromAlert" class="btn btn-secondary btn-sm">تعديل المبلغ</button>
+      </div>
+
+      <!-- 4 Zakat KPI Cards -->
+      <div class="kpi-grid">
+        <article class="kpi-card featured">
+          <div class="kpi-top">
+            <span class="kpi-label">مصاريف هذا الشهر</span>
+            <span class="kpi-badge" id="zakMonthCount">0 مصروف</span>
+          </div>
+          <div class="kpi-val"><span id="zakMonthTotal">0</span> <small>ج.م</small></div>
+          <span class="kpi-foot" id="zakMonthSub">لم يُسجل مصروف هذا الشهر بعد</span>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">إجمالي جميع الشهور</span>
+            <span class="kpi-badge soft" id="zakAllCount">0 مصروف</span>
+          </div>
+          <div class="kpi-val"><span id="zakAllTotal">0</span> <small>ج.م</small></div>
+          <span class="kpi-foot">منذ بدء التسجيل</span>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">مبلغ الزكاة السنوي</span>
+            <button type="button" class="text-link" id="btnEditZakatInline">تعديل</button>
+          </div>
+          <div class="kpi-val"><span id="zakAnnualTarget">25,000</span> <small>ج.م</small></div>
+          <div class="progress-track">
+            <div class="progress-fill" id="zakProgressFill" style="width:0%"></div>
+          </div>
+          <span class="kpi-foot" id="zakProgressText">تم إخراج 0%</span>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">الزكاة المتبقية</span>
+            <button type="button" class="text-link gold" id="btnOpenAddZakat">+ إضافة</button>
+          </div>
+          <div class="kpi-val"><span id="zakRemaining">25,000</span> <small>ج.م</small></div>
+          <span class="kpi-foot" id="zakRemDetail">تم صرف 0 ج.م حتى الآن</span>
+        </article>
+      </div>
+
+      <!-- Zakat Quick Entry + Analytics -->
+      <div class="workspace-grid">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>تسجيل مصروف زكاة</h3>
+              <p class="card-sub">أضف المبلغ والفئة وملاحظة قصيرة</p>
+            </div>
+          </div>
+
+          <form id="zakatForm" class="form-stack" novalidate>
+            <div class="form-group">
+              <label for="zakAmount">المبلغ</label>
+              <div class="input-with-unit">
+                <input type="number" id="zakAmount" inputmode="decimal" step="any" min="1" placeholder="0" required />
+                <span class="unit-tag">ج.م</span>
+              </div>
+              <div class="chip-grid" id="zakQuickAmounts">
+                <button type="button" class="chip-btn" data-zadd="100">+100</button>
+                <button type="button" class="chip-btn" data-zadd="250">+250</button>
+                <button type="button" class="chip-btn" data-zadd="500">+500</button>
+                <button type="button" class="chip-btn" data-zadd="1000">+1,000</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>الفئة</label>
+              <div class="segmented-control cols-2" id="zakCatSeg">
+                <button type="button" class="seg-btn active" data-zcat="people">أشخاص (أفراد وأسر)</button>
+                <button type="button" class="seg-btn" data-zcat="organization">مؤسسة (جمعيات ومستشفيات)</button>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="zakNote">ملاحظة قصيرة</label>
+                <input type="text" id="zakNote" maxlength="80" placeholder="مثال: كفالة أسرة، مستشفى..." />
+              </div>
+              <div class="form-group">
+                <label for="zakDate">التاريخ</label>
+                <input type="date" id="zakDate" required />
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full">تسجيل المصروف</button>
+          </form>
+        </article>
+
+        <!-- Zakat Visual Analytics -->
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>توزيع مصاريف الزكاة</h3>
+              <p class="card-sub">أشخاص مقابل مؤسسات + التوزيع الشهري خلال العام</p>
+            </div>
+          </div>
+
+          <div class="donut-box" style="margin-bottom:18px">
+            <div class="donut-wrap">
+              <svg viewBox="0 0 120 120" id="zakatDonutSvg">
+                <circle cx="60" cy="60" r="44" fill="none" stroke="var(--surface-muted)" stroke-width="14" />
+                <circle cx="60" cy="60" r="44" fill="none" stroke="var(--emerald)" stroke-width="14" id="zakDonutPeople" stroke-dasharray="0 276.46" />
+                <circle cx="60" cy="60" r="44" fill="none" stroke="var(--gold)" stroke-width="14" id="zakDonutOrg" stroke-dasharray="0 276.46" />
+              </svg>
+              <div class="donut-center">
+                <strong id="zakDonutTotal">0</strong>
+                <span>ج.م</span>
+              </div>
+            </div>
+
+            <div class="legend-list">
+              <div class="legend-row" data-zfilter-click="people">
+                <span class="legend-left"><i class="dot" style="background:var(--emerald)"></i> أشخاص</span>
+                <strong id="zakPeopleVal">0 ج.م (0%)</strong>
+              </div>
+              <div class="legend-row" data-zfilter-click="organization">
+                <span class="legend-left"><i class="dot" style="background:var(--gold)"></i> مؤسسة</span>
+                <strong id="zakOrgVal">0 ج.م (0%)</strong>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:0.82rem;font-weight:700;color:var(--text-secondary);margin-bottom:4px">
+            التوزيع الشهري (<span id="zakYearLabel">2026</span>) — اضغط على أي شهر لعرضه
+          </div>
+          <div id="zakMonthlyBars" class="monthly-bars"></div>
+        </article>
+      </div>
+
+      <!-- Zakat Ledger -->
+      <article class="card">
+        <div class="ledger-toolbar">
+          <div class="chip-grid" id="zakFilterPills">
+            <button type="button" class="chip-btn active" data-zfilter="all">الكل</button>
+            <button type="button" class="chip-btn" data-zfilter="people">أشخاص</button>
+            <button type="button" class="chip-btn" data-zfilter="organization">مؤسسة</button>
+          </div>
+          <input type="search" id="zakSearch" placeholder="ابحث في سجل الزكاة..." style="max-width:240px" />
+        </div>
+        <div id="zakatLedgerList" class="entries-list"></div>
+      </article>
+    </section>
+  </main>
+
+  <!-- Minimalist Bottom Navigation Bar (Web + Mobile) -->
+  <nav class="bottom-nav" aria-label="التنقل الرئيسي">
+    <div class="bottom-nav-inner">
+      <button type="button" class="bottom-nav-btn active" data-tab="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20v-9.5z"/><path d="M9 21.5V14h6v7.5"/></svg>
+        <span>الرئيسية</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="expenses">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+        <span>مصاريفي</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="gold">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 21 9 17.5 20 6.5 20 3 9 12 3"/></svg>
+        <span>الذهب</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="zakat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.2 1 5.8L12 16.4 6.8 19.2l1-5.8-4.3-4.2 5.9-.9L12 3z"/></svg>
+        <span>زكاتي</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" id="btnOpenSettings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>الإعدادات</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ================================================================
+       UNIFIED MODALS
+       ================================================================ -->
+
+  <!-- Settings, Banks, Password & Unified Backup Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>الإعدادات والأمان والنسخ الاحتياطي</h3>
+        <button type="button" class="icon-btn" data-close-modal="settingsModal" aria-label="إغلاق">✕</button>
+      </div>
+
+      <!-- Bank Opening Balances -->
+      <form id="bankSettingsForm" class="form-stack">
+        <strong style="font-size:0.92rem">الأرصدة الافتتاحية للبنوك والنقدي</strong>
+        <div id="bankSettingsFields" class="form-stack"></div>
+        <button type="submit" class="btn btn-primary btn-full btn-sm">حفظ الأرصدة الافتتاحية</button>
+      </form>
+
+      <div class="modal-divider"></div>
+
+      <!-- Unified Password Lock -->
+      <form id="passwordForm" class="form-stack" novalidate>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:0.92rem">قفل التطبيق بكلمة مرور موحدة</strong>
+          <span class="mini-pill" id="passStatusBadge">غير مفعّل</span>
+        </div>
+        <div class="form-group hidden" id="currentPassWrap">
+          <label for="currentPassInput">كلمة المرور الحالية</label>
+          <input type="password" id="currentPassInput" placeholder="أدخل كلمة المرور الحالية" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="newPassInput">كلمة المرور الجديدة</label>
+            <input type="password" id="newPassInput" placeholder="4 أحرف/أرقام فأكثر" />
+          </div>
+          <div class="form-group">
+            <label for="confirmPassInput">تأكيد كلمة المرور</label>
+            <input type="password" id="confirmPassInput" placeholder="أعد الإدخال" />
+          </div>
+        </div>
+        <p id="passFormError" class="form-error hidden"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="submit" id="btnSavePass" class="btn btn-primary btn-sm">تفعيل القفل</button>
+          <button type="button" id="btnRemovePass" class="btn btn-danger-outline btn-sm hidden">إلغاء القفل</button>
+        </div>
+      </form>
+
+      <div class="modal-divider"></div>
+
+      <!-- Unified Backup / Restore / Demo -->
+      <div class="form-stack">
+        <strong style="font-size:0.92rem">النسخ الاحتياطي الموحد (جميع الأقسام)</strong>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" id="btnExportAll" class="btn btn-secondary btn-sm">تصدير نسخة JSON</button>
+          <label class="btn btn-secondary btn-sm">
+            استيراد نسخة JSON
+            <input type="file" id="inputImportAll" accept=".json,application/json" hidden />
+          </label>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+          <button type="button" id="btnLoadDemo" class="text-link">إضافة بيانات تجريبية للمعاينة</button>
+          <button type="button" id="btnClearAll" class="text-link danger">مسح جميع البيانات</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deposit Modal -->
+  <div id="depositModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>إضافة مبلغ إلى الرصيد</h3>
+        <button type="button" class="icon-btn" data-close-modal="depositModal" aria-label="إغلاق">✕</button>
+      </div>
+      <form id="depositForm" class="form-stack" novalidate>
+        <div class="form-group">
+          <label>اختر الحساب</label>
+          <div id="depBankPicker" class="chip-grid"></div>
+        </div>
+        <div class="form-group">
+          <label for="depAmount">المبلغ المضاف</label>
+          <div class="input-with-unit">
+            <input type="number" id="depAmount" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required />
+            <span id="depCurrencySuffix" class="unit-tag">ر.س</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>المصدر</label>
+          <div class="segmented-control" id="depSourceSeg">
+            <button type="button" class="seg-btn active" data-source="راتب">راتب</button>
+            <button type="button" class="seg-btn" data-source="شغل">شغل</button>
+            <button type="button" class="seg-btn" data-source="أخرى">أخرى</button>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="depNote">ملاحظة</label>
+            <input type="text" id="depNote" maxlength="80" placeholder="تفاصيل إضافية..." />
+          </div>
+          <div class="form-group">
+            <label for="depDate">التاريخ</label>
+            <input type="date" id="depDate" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">إضافة للرصيد</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Loan Modal -->
+  <div id="loanModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>تسجيل سلفة جديدة</h3>
+        <button type="button" class="icon-btn" data-close-modal="loanModal" aria-label="إغلاق">✕</button>
+      </div>
+      <form id="loanForm" class="form-stack" novalidate>
+        <div class="form-group">
+          <label>نوع السلفة</label>
+          <div class="segmented-control cols-2" id="loanTypeSeg">
+            <button type="button" class="seg-btn active" data-ltype="lent">سلفة لأحد (لك عند غيرك)</button>
+            <button type="button" class="seg-btn" data-ltype="borrowed">سلفة من أحد (عليك لغيرك)</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>الحساب</label>
+          <div id="loanBankPicker" class="chip-grid"></div>
+        </div>
+        <div class="form-group">
+          <label for="loanAmount">المبلغ</label>
+          <div class="input-with-unit">
+            <input type="number" id="loanAmount" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required />
+            <span id="loanCurrencySuffix" class="unit-tag">ر.س</span>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="loanNote">اسم الشخص / البيان</label>
+            <input type="text" id="loanNote" maxlength="80" placeholder="مثال: سلفة لأحمد" required />
+          </div>
+          <div class="form-group">
+            <label for="loanDate">تاريخ التسليف</label>
+            <input type="date" id="loanDate" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">حفظ السلفة</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Zakat Annual Budget Modal -->
+  <div id="zakatBudgetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>إعداد مبلغ الزكاة السنوي</h3>
+        <button type="button" class="icon-btn" data-close-modal="zakatBudgetModal" aria-label="إغلاق">✕</button>
+      </div>
+      <form id="zakatBudgetForm" class="form-stack">
+        <div class="form-group">
+          <label for="zakBudgetInput">مبلغ الزكاة السنوي (ج.م)</label>
+          <input type="number" id="zakBudgetInput" min="100" step="any" required />
+        </div>
+        <div class="form-group">
+          <label for="zakThresholdRange">التنبيه عند الوصول إلى: <strong id="zakThresholdVal">80%</strong></label>
+          <input type="range" id="zakThresholdRange" min="50" max="95" step="5" value="80" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">حفظ المبلغ</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add To Annual Zakat Modal -->
+  <div id="addZakatModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>إضافة مبلغ إلى الزكاة السنوية</h3>
+        <button type="button" class="icon-btn" data-close-modal="addZakatModal" aria-label="إغلاق">✕</button>
+      </div>
+      <form id="addZakatForm" class="form-stack">
+        <div class="form-group">
+          <label for="addZakatAmount">المبلغ المراد إضافته (ج.م)</label>
+          <input type="number" id="addZakatAmount" min="1" step="any" placeholder="مثال: 5000" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">إضافة للمبلغ السنوي</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Zakat Expense Modal -->
+  <div id="editZakatModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>تعديل مصروف الزكاة</h3>
+        <button type="button" class="icon-btn" data-close-modal="editZakatModal" aria-label="إغلاق">✕</button>
+      </div>
+      <form id="editZakatForm" class="form-stack">
+        <input type="hidden" id="editZakId" />
+        <div class="form-group">
+          <label for="editZakAmount">المبلغ (ج.م)</label>
+          <input type="number" id="editZakAmount" min="1" step="any" required />
+        </div>
+        <div class="form-group">
+          <label for="editZakCat">الفئة</label>
+          <select id="editZakCat">
+            <option value="people">أشخاص</option>
+            <option value="organization">مؤسسة</option>
+          </select>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="editZakNote">ملاحظة</label>
+            <input type="text" id="editZakNote" maxlength="80" />
+          </div>
+          <div class="form-group">
+            <label for="editZakDate">التاريخ</label>
+            <input type="date" id="editZakDate" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">حفظ التعديلات</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
