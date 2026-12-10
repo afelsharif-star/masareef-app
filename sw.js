@@ -1,10 +1,11 @@
-const CACHE_NAME = 'mahfazaty-v1';
+const CACHE_NAME = 'masareef-v2';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
-  './manifest.json'
+  './manifest.json',
+  './icon.webp'
 ];
 
 self.addEventListener('install', (event) => {
