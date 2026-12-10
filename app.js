@@ -565,6 +565,15 @@
   function initLock() {
     let pinBuffer = "";
 
+    function getTargetPinLength() {
+      return (pendingUnlockAccount && pendingUnlockAccount.pinLength) || 4;
+    }
+
+    function renderPinDotsDOM() {
+      const len = getTargetPinLength();
+      $("pinDots").innerHTML = Array.from({ length: len }, () => '<span class="pin-dot"></span>').join("");
+    }
+
     function updatePinDots() {
       const dots = document.querySelectorAll("#pinDots .pin-dot");
       dots.forEach((d, idx) => d.classList.toggle("filled", idx < pinBuffer.length));
@@ -572,6 +581,7 @@
 
     function resetPinPad(clearError = true) {
       pinBuffer = "";
+      renderPinDotsDOM();
       updatePinDots();
       if (clearError) $("unlockError").classList.add("hidden");
     }
@@ -611,11 +621,12 @@
     }
 
     function pushPinDigit(digit) {
-      if (pinBuffer.length >= 4) return;
+      const targetLen = getTargetPinLength();
+      if (pinBuffer.length >= targetLen) return;
       $("unlockError").classList.add("hidden");
       pinBuffer += digit;
       updatePinDots();
-      if (pinBuffer.length === 4) {
+      if (pinBuffer.length === targetLen) {
         setTimeout(verifyPinBuffer, 90);
       }
     }
@@ -751,8 +762,8 @@
         errEl.classList.remove("hidden");
         return;
       }
-      if (!/^[0-9]{4}$/.test(pin)) {
-        errEl.textContent = "يجب أن يتكون الرقم السري من 4 أرقام فقط (مثال: 1234)";
+      if (!/^[0-9]{4,6}$/.test(pin)) {
+        errEl.textContent = "يجب أن يتكون الرقم السري من 4 إلى 6 أرقام فقط";
         errEl.classList.remove("hidden");
         return;
       }
@@ -764,7 +775,7 @@
 
       const salt = uid() + "_" + uid();
       const passHash = await hashPin(pin, salt);
-      const newAcc = { id: uid(), name, salt, passHash, createdAt: todayISO };
+      const newAcc = { id: uid(), name, salt, passHash, pinLength: pin.length, createdAt: todayISO };
       const accounts = getAccounts();
       accounts.push(newAcc);
       saveAccounts(accounts);
@@ -774,6 +785,8 @@
       state = defaultState();
       const enc = await encryptVault(state, pin, salt);
       safeStorage.setItem(VAULT_PREFIX + newAcc.id, enc);
+      safeStorage.setItem(CLOUD_UPDATED_KEY, String(Date.now()));
+      scheduleCloudPush();
 
       $("mizanAuthScreen").classList.add("hidden");
       updateActiveUserUI();
@@ -789,17 +802,17 @@
       if (!activeAccount) return;
       const errEl = $("passFormError");
       errEl.classList.add("hidden");
-      const curVal = $("currentPassInput").value;
-      const newVal = $("newPassInput").value;
-      const confVal = $("confirmPassInput").value;
+      const curVal = $("currentPassInput").value.trim();
+      const newVal = $("newPassInput").value.trim();
+      const confVal = $("confirmPassInput").value.trim();
 
       if ((await hashPin(curVal, activeAccount.salt)) !== activeAccount.passHash) {
         errEl.textContent = "الرقم السري الحالي غير صحيح";
         errEl.classList.remove("hidden");
         return;
       }
-      if (!/^[0-9]{4}$/.test(newVal)) {
-        errEl.textContent = "يجب أن يتكون الرقم السري الجديد من 4 أرقام فقط";
+      if (!/^[0-9]{4,6}$/.test(newVal)) {
+        errEl.textContent = "يجب أن يتكون الرقم السري الجديد من 4 إلى 6 أرقام فقط";
         errEl.classList.remove("hidden");
         return;
       }
@@ -811,13 +824,16 @@
 
       const newHash = await hashPin(newVal, activeAccount.salt);
       const accounts = getAccounts().map((a) =>
-        a.id === activeAccount.id ? { ...a, passHash: newHash } : a
+        a.id === activeAccount.id ? { ...a, passHash: newHash, pinLength: newVal.length } : a
       );
       saveAccounts(accounts);
       activeAccount.passHash = newHash;
+      activeAccount.pinLength = newVal.length;
       activePin = newVal;
       const enc = await encryptVault(state, newVal, activeAccount.salt);
       safeStorage.setItem(VAULT_PREFIX + activeAccount.id, enc);
+      safeStorage.setItem(CLOUD_UPDATED_KEY, String(Date.now()));
+      scheduleCloudPush();
       $("passwordForm").reset();
       updateLockUI();
       showToast("تم تغيير الرقم السري وإعادة تشفير بيانات حسابك");

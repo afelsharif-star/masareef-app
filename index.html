@@ -69,19 +69,19 @@
       <!-- Panel 3: Create New Account -->
       <div id="authCreatePanel" class="mizan-glass-card hidden">
         <h3>إنشاء حساب شخصي جديد</h3>
-        <p class="mizan-glass-sub">سيتم تشفير بيانات مصاريفك والذهب والزكاة محليًا برقمك السري (4 أرقام).</p>
+        <p class="mizan-glass-sub">سيتم تشفير بيانات مصاريفك والذهب والزكاة محليًا برقمك السري (من 4 إلى 6 أرقام).</p>
         <form id="createAccountForm" class="form-stack" novalidate>
           <div class="form-group">
             <label for="newAccountName">الاسم</label>
             <input type="text" id="newAccountName" maxlength="40" placeholder="مثال: Ahmed Farghaly" required />
           </div>
           <div class="form-group">
-            <label for="newAccountPin">الرقم السري (4 أرقام)</label>
-            <input type="password" id="newAccountPin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="مثال: 1234" required />
+            <label for="newAccountPin">الرقم السري (من 4 إلى 6 أرقام)</label>
+            <input type="password" id="newAccountPin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="من 4 إلى 6 أرقام" required />
           </div>
           <div class="form-group">
-            <label for="newAccountPinConfirm">تأكيد الرقم السري (4 أرقام)</label>
-            <input type="password" id="newAccountPinConfirm" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="أعد إدخال الأرقام الأربعة" required />
+            <label for="newAccountPinConfirm">تأكيد الرقم السري</label>
+            <input type="password" id="newAccountPinConfirm" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="أعد إدخال الرقم السري" required />
           </div>
           <p id="createAccountError" class="form-error hidden"></p>
           <div class="mizan-auth-actions">
@@ -889,17 +889,17 @@
           <span class="mini-pill" id="passStatusBadge">غير مفعّل</span>
         </div>
         <div class="form-group hidden" id="currentPassWrap">
-          <label for="currentPassInput">كلمة المرور الحالية</label>
-          <input type="password" id="currentPassInput" placeholder="أدخل كلمة المرور الحالية" />
+          <label for="currentPassInput">الرقم السري الحالي</label>
+          <input type="password" id="currentPassInput" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="أدخل الرقم السري الحالي" />
         </div>
         <div class="form-row-2">
           <div class="form-group">
-            <label for="newPassInput">كلمة المرور الجديدة</label>
-            <input type="password" id="newPassInput" placeholder="4 أحرف/أرقام فأكثر" />
+            <label for="newPassInput">الرقم السري الجديد</label>
+            <input type="password" id="newPassInput" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="من 4 إلى 6 أرقام" />
           </div>
           <div class="form-group">
-            <label for="confirmPassInput">تأكيد كلمة المرور</label>
-            <input type="password" id="confirmPassInput" placeholder="أعد الإدخال" />
+            <label for="confirmPassInput">تأكيد الرقم السري</label>
+            <input type="password" id="confirmPassInput" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="أعد الإدخال" />
           </div>
         </div>
         <p id="passFormError" class="form-error hidden"></p>
