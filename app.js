@@ -1253,8 +1253,6 @@
     const g = getGoldSummary();
 
     $("inputOunceUsd").value = state.gold.ounceUsd;
-    $("inputUsdEgp").value = state.gold.usdEgp;
-    $("inputUsdSar").value = state.gold.usdSar;
     $("goldUpdatedBadge").textContent = state.gold.lastUpdated ? `آخر تحديث: ${state.gold.lastUpdated}` : "أسعار قابلة للتعديل المباشر";
 
     $("goldTotalEgp").textContent = fmtNum(g.totalEgp);
@@ -1919,16 +1917,12 @@
       showToast("تم تسجيل السلفة بنجاح");
     });
 
-    // Gold Inputs & Form
-    ["inputOunceUsd", "inputUsdEgp", "inputUsdSar"].forEach((id) => {
-      $(id).addEventListener("input", () => {
-        state.gold.ounceUsd = parseFloat($("inputOunceUsd").value) || 0;
-        state.gold.usdEgp = parseFloat($("inputUsdEgp").value) || 0;
-        state.gold.usdSar = parseFloat($("inputUsdSar").value) || 0;
-        saveState();
-        renderHome();
-        renderGold();
-      });
+    // Gold Ounce Input
+    $("inputOunceUsd").addEventListener("input", () => {
+      state.gold.ounceUsd = parseFloat($("inputOunceUsd").value) || 0;
+      saveState();
+      renderHome();
+      renderGold();
     });
 
     $("goldGrams").addEventListener("input", updateGoldPreview);
