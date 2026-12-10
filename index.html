@@ -35,6 +35,7 @@
         <p class="mizan-glass-sub">بيانات كل حساب مشفّرة ومفصولة تماماً برقمه السري الخاص.</p>
         <div id="authAccountsList" class="mizan-accounts-list"></div>
         <button type="button" id="btnShowCreateAccount" class="mizan-create-btn">+ إنشاء حساب شخصي جديد</button>
+        <button type="button" id="btnShowCloudImport" class="mizan-create-btn" style="background:rgba(243,210,116,0.12);border-color:rgba(243,210,116,0.38)">☁️ ربط حساب من جهاز آخر (GitHub)</button>
       </div>
 
       <!-- Panel 2: Unlock Account (4-Digit PIN Keypad) -->
@@ -86,6 +87,23 @@
           <div class="mizan-auth-actions">
             <button type="submit" class="btn btn-gold" style="flex:1">إنشاء الحساب والدخول</button>
             <button type="button" id="btnBackToAccountsFromCreate" class="btn btn-secondary" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.22)">رجوع</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Panel 4: Link / Restore Account from GitHub Secret Gist -->
+      <div id="authCloudImportPanel" class="mizan-glass-card hidden">
+        <h3>ربط حساب من جهاز آخر (GitHub)</h3>
+        <p class="mizan-glass-sub">أدخل رمز GitHub الخاص بك (صلاحية gist) لجلب حساباتك المشفّرة ومزامنتها تلقائيًا.</p>
+        <form id="cloudImportForm" class="form-stack" novalidate>
+          <div class="form-group">
+            <label for="cloudImportToken">رمز GitHub الشخصي (Token)</label>
+            <input type="password" id="cloudImportToken" placeholder="ghp_xxxxxxxxxxxx" dir="ltr" required />
+          </div>
+          <p id="cloudImportError" class="form-error hidden"></p>
+          <div class="mizan-auth-actions">
+            <button type="submit" id="btnSubmitCloudImport" class="btn btn-gold" style="flex:1">جلب الحسابات المشفّرة</button>
+            <button type="button" id="btnBackToAccountsFromCloud" class="btn btn-secondary" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.22)">رجوع</button>
           </div>
         </form>
       </div>
@@ -850,6 +868,26 @@
         <h3>الإعدادات والأمان والنسخ الاحتياطي</h3>
         <button type="button" class="icon-btn" data-close-modal="settingsModal" aria-label="إغلاق">✕</button>
       </div>
+
+      <!-- GitHub Secret Gist Encrypted Cloud Sync -->
+      <form id="cloudSyncForm" class="form-stack" novalidate>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <strong style="font-size:0.92rem">☁️ مزامنة الكمبيوتر والجوال (GitHub)</strong>
+          <span class="mini-pill" id="cloudSyncStatus">غير مربوط</span>
+        </div>
+        <p style="margin:0;font-size:0.78rem;color:var(--text-muted)">تُشفَّر بياناتك برقمك السري (AES-GCM) قبل حفظها في Gist سري خاص على حسابك في GitHub.</p>
+        <div class="form-group">
+          <label for="cloudTokenInput">رمز GitHub الشخصي (Token بصلاحية gist)</label>
+          <input type="password" id="cloudTokenInput" placeholder="ghp_xxxxxxxxxxxx" dir="ltr" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="submit" id="btnSaveCloudSync" class="btn btn-primary btn-sm">ربط ومزامنة الآن</button>
+          <button type="button" id="btnSyncNow" class="btn btn-secondary btn-sm hidden">مزامنة الآن</button>
+          <button type="button" id="btnDisconnectCloud" class="btn btn-danger-outline btn-sm hidden">فصل المزامنة</button>
+        </div>
+      </form>
+
+      <div class="modal-divider"></div>
 
       <!-- Bank Opening Balances -->
       <form id="bankSettingsForm" class="form-stack">

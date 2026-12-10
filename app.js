@@ -272,6 +272,195 @@
     };
   }
 
+  const CLOUD_TOKEN_KEY = "masareef_gh_token_v1";
+  const CLOUD_GIST_ID_KEY = "masareef_gh_gist_id_v1";
+  const CLOUD_UPDATED_KEY = "masareef_local_updated_v1";
+  const CLOUD_LAST_SYNC_KEY = "masareef_last_sync_v1";
+  const GIST_FILENAME = "masareef-encrypted-vault.json";
+  const GIST_DESC = "مصاريف — نسخة سحابية مشفّرة (لا تحذف)";
+
+  let cloudPushTimer = null;
+
+  function buildCloudBundle() {
+    const accounts = getAccounts();
+    const vaults = {};
+    accounts.forEach((a) => {
+      const v = safeStorage.getItem(VAULT_PREFIX + a.id);
+      if (v) vaults[a.id] = v;
+    });
+    return {
+      version: 1,
+      updatedAt: Number(safeStorage.getItem(CLOUD_UPDATED_KEY)) || Date.now(),
+      accounts,
+      vaults
+    };
+  }
+
+  async function ghApiFetch(url, token, options = {}) {
+    const res = await fetch(url, {
+      ...options,
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      }
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      throw new Error(`GitHub API ${res.status}: ${errText.slice(0, 120)}`);
+    }
+    return res.json();
+  }
+
+  async function findOrCreateCloudGist(token) {
+    let gistId = safeStorage.getItem(CLOUD_GIST_ID_KEY);
+    if (gistId) {
+      try {
+        const g = await ghApiFetch(`https://api.github.com/gists/${gistId}`, token);
+        if (g && g.files && g.files[GIST_FILENAME]) return g;
+      } catch {
+        gistId = null;
+      }
+    }
+    // Auto-discover existing secret gist across user's gists
+    const list = await ghApiFetch("https://api.github.com/gists?per_page=50", token);
+    const found = Array.isArray(list) ? list.find((g) => g.files && g.files[GIST_FILENAME]) : null;
+    if (found) {
+      safeStorage.setItem(CLOUD_GIST_ID_KEY, found.id);
+      return ghApiFetch(`https://api.github.com/gists/${found.id}`, token);
+    }
+    return null;
+  }
+
+  async function pushToCloudGist(silent = true) {
+    const token = safeStorage.getItem(CLOUD_TOKEN_KEY);
+    if (!token) return false;
+    try {
+      const bundle = buildCloudBundle();
+      const content = JSON.stringify(bundle);
+      let gistId = safeStorage.getItem(CLOUD_GIST_ID_KEY);
+      if (!gistId) {
+        const existing = await findOrCreateCloudGist(token);
+        if (existing) gistId = existing.id;
+      }
+      if (gistId) {
+        await ghApiFetch(`https://api.github.com/gists/${gistId}`, token, {
+          method: "PATCH",
+          body: JSON.stringify({ files: { [GIST_FILENAME]: { content } } })
+        });
+      } else {
+        const created = await ghApiFetch("https://api.github.com/gists", token, {
+          method: "POST",
+          body: JSON.stringify({
+            description: GIST_DESC,
+            public: false,
+            files: { [GIST_FILENAME]: { content } }
+          })
+        });
+        safeStorage.setItem(CLOUD_GIST_ID_KEY, created.id);
+      }
+      const now = new Date();
+      safeStorage.setItem(
+        CLOUD_LAST_SYNC_KEY,
+        `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+      );
+      updateCloudSyncUI();
+      if (!silent) showToast("تم رفع ومزامنة بياناتك المشفّرة بنجاح");
+      return true;
+    } catch {
+      if (!silent) showToast("تعذر المزامنة مع GitHub — تأكد من صحة الرمز وصلاحية gist");
+      return false;
+    }
+  }
+
+  async function pullFromCloudGist(tokenOverride = null, silent = true) {
+    const token = tokenOverride || safeStorage.getItem(CLOUD_TOKEN_KEY);
+    if (!token) return { ok: false, updated: false };
+    try {
+      const gist = await findOrCreateCloudGist(token);
+      if (!gist || !gist.files || !gist.files[GIST_FILENAME]) {
+        return { ok: true, found: false, updated: false };
+      }
+      let rawContent = gist.files[GIST_FILENAME].content;
+      if (gist.files[GIST_FILENAME].truncated && gist.files[GIST_FILENAME].raw_url) {
+        const r = await fetch(gist.files[GIST_FILENAME].raw_url);
+        rawContent = await r.text();
+      }
+      const remote = JSON.parse(rawContent);
+      if (!remote || !Array.isArray(remote.accounts)) {
+        return { ok: false, updated: false };
+      }
+      const localUpdated = Number(safeStorage.getItem(CLOUD_UPDATED_KEY)) || 0;
+      const localAccounts = getAccounts();
+      const shouldApplyRemote = !localAccounts.length || (remote.updatedAt || 0) >= localUpdated;
+
+      if (shouldApplyRemote) {
+        // Merge accounts (prefer remote versions)
+        const accMap = new Map();
+        localAccounts.forEach((a) => accMap.set(a.id, a));
+        remote.accounts.forEach((a) => accMap.set(a.id, a));
+        saveAccounts(Array.from(accMap.values()));
+
+        if (remote.vaults && typeof remote.vaults === "object") {
+          Object.entries(remote.vaults).forEach(([accId, encStr]) => {
+            if (encStr) safeStorage.setItem(VAULT_PREFIX + accId, encStr);
+          });
+        }
+        safeStorage.setItem(CLOUD_UPDATED_KEY, String(remote.updatedAt || Date.now()));
+
+        // Reload active unlocked account if open
+        if (activeAccount && activePin) {
+          const updatedAcc = getAccounts().find((a) => a.id === activeAccount.id);
+          if (updatedAcc) {
+            activeAccount = updatedAcc;
+            const raw = safeStorage.getItem(VAULT_PREFIX + activeAccount.id);
+            state = await decryptVault(raw, activePin, activeAccount.salt);
+            renderAll();
+          }
+        }
+      }
+
+      const now = new Date();
+      safeStorage.setItem(
+        CLOUD_LAST_SYNC_KEY,
+        `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+      );
+      updateCloudSyncUI();
+      if (!silent) showToast("تمت مزامنة أحدث البيانات من GitHub");
+      return { ok: true, found: true, updated: shouldApplyRemote, count: remote.accounts.length };
+    } catch {
+      if (!silent) showToast("تعذر الاتصال بـ GitHub — تحقق من الرمز والإنترنت");
+      return { ok: false, updated: false };
+    }
+  }
+
+  function scheduleCloudPush() {
+    if (!safeStorage.getItem(CLOUD_TOKEN_KEY)) return;
+    clearTimeout(cloudPushTimer);
+    cloudPushTimer = setTimeout(() => {
+      pushToCloudGist(true);
+    }, 1800);
+  }
+
+  function updateCloudSyncUI() {
+    const token = safeStorage.getItem(CLOUD_TOKEN_KEY);
+    const lastSync = safeStorage.getItem(CLOUD_LAST_SYNC_KEY);
+    if ($("cloudSyncStatus")) {
+      $("cloudSyncStatus").textContent = token
+        ? (lastSync ? `متصل • ${lastSync}` : "متصل")
+        : "غير مربوط";
+    }
+    if ($("cloudTokenInput") && document.activeElement !== $("cloudTokenInput")) {
+      $("cloudTokenInput").value = token ? "••••••••••••••••" : "";
+    }
+    if ($("btnSyncNow")) $("btnSyncNow").classList.toggle("hidden", !token);
+    if ($("btnDisconnectCloud")) $("btnDisconnectCloud").classList.toggle("hidden", !token);
+    if ($("btnSaveCloudSync")) {
+      $("btnSaveCloudSync").textContent = token ? "تحديث الرمز" : "ربط ومزامنة الآن";
+    }
+  }
+
   function saveState() {
     if (!activeAccount || !activePin) return;
     const acc = activeAccount;
@@ -279,6 +468,8 @@
     encryptVault(state, pin, acc.salt)
       .then((enc) => {
         safeStorage.setItem(VAULT_PREFIX + acc.id, enc);
+        safeStorage.setItem(CLOUD_UPDATED_KEY, String(Date.now()));
+        scheduleCloudPush();
       })
       .catch(() => {
         showToast("تعذر حفظ البيانات المشفرة");
@@ -326,6 +517,9 @@
     $("authSelectPanel").classList.toggle("hidden", panel !== "select");
     $("authUnlockPanel").classList.toggle("hidden", panel !== "unlock");
     $("authCreatePanel").classList.toggle("hidden", panel !== "create");
+    if ($("authCloudImportPanel")) {
+      $("authCloudImportPanel").classList.toggle("hidden", panel !== "cloud");
+    }
   }
 
   function renderAuthAccountsList() {
@@ -405,6 +599,11 @@
         updateActiveUserUI();
         renderAll();
         showToast(`مرحبًا بعودتك، ${activeAccount.name}`);
+        if (safeStorage.getItem(CLOUD_TOKEN_KEY)) {
+          pullFromCloudGist(null, true).then((r) => {
+            if (r && r.updated) showToast("تمت مزامنة أحدث البيانات من السحابة");
+          });
+        }
       } catch {
         $("unlockError").classList.remove("hidden");
         setTimeout(() => resetPinPad(false), 380);
@@ -424,6 +623,57 @@
     renderAuthAccountsList();
     showAuthPanel("select");
     $("mizanAuthScreen").classList.remove("hidden");
+
+    // Auto-pull latest account list silently if token already saved
+    if (safeStorage.getItem(CLOUD_TOKEN_KEY)) {
+      pullFromCloudGist(null, true).then(() => renderAuthAccountsList());
+    }
+
+    if ($("btnShowCloudImport")) {
+      $("btnShowCloudImport").addEventListener("click", () => {
+        $("cloudImportForm").reset();
+        $("cloudImportError").classList.add("hidden");
+        showAuthPanel("cloud");
+        setTimeout(() => $("cloudImportToken").focus(), 60);
+      });
+    }
+    if ($("btnBackToAccountsFromCloud")) {
+      $("btnBackToAccountsFromCloud").addEventListener("click", () => showAuthPanel("select"));
+    }
+    if ($("cloudImportForm")) {
+      $("cloudImportForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errEl = $("cloudImportError");
+        errEl.classList.add("hidden");
+        const token = $("cloudImportToken").value.trim();
+        if (!token) {
+          errEl.textContent = "يرجى إدخال رمز GitHub الشخصي";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        const btn = $("btnSubmitCloudImport");
+        btn.disabled = true;
+        btn.textContent = "جاري جلب الحسابات...";
+        const res = await pullFromCloudGist(token, true);
+        btn.disabled = false;
+        btn.textContent = "جلب الحسابات المشفّرة";
+
+        if (!res.ok) {
+          errEl.textContent = "تعذر الاتصال بـ GitHub — تأكد من صحة الرمز وصلاحية gist";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        safeStorage.setItem(CLOUD_TOKEN_KEY, token);
+        if (!res.found) {
+          errEl.textContent = "تم التحقق من الرمز، لكن لا توجد نسخة محفوظة بعد. اربط المزامنة من جهازك الأول أولاً.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        renderAuthAccountsList();
+        showAuthPanel("select");
+        showToast(`تم جلب ${res.count} حساب مشفّر — اختر حسابك وأدخل الرقم السري`);
+      });
+    }
 
     $("authAccountsList").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-select-account]");
@@ -1808,8 +2058,68 @@
     // Global Settings Modal
     $("btnOpenSettings").addEventListener("click", () => {
       renderSettingsModal();
+      updateCloudSyncUI();
       openModal("settingsModal");
     });
+
+    if ($("cloudSyncForm")) {
+      $("cloudSyncForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const rawTok = $("cloudTokenInput").value.trim();
+        const existingTok = safeStorage.getItem(CLOUD_TOKEN_KEY);
+        const token = rawTok && !rawTok.startsWith("••") ? rawTok : existingTok;
+        if (!token) {
+          showToast("أدخل رمز GitHub الشخصي (بصلاحية gist) أولاً");
+          return;
+        }
+        const btn = $("btnSaveCloudSync");
+        btn.disabled = true;
+        btn.textContent = "جاري الربط...";
+        safeStorage.setItem(CLOUD_TOKEN_KEY, token);
+        const pullRes = await pullFromCloudGist(token, true);
+        if (!pullRes.ok) {
+          if (!existingTok) safeStorage.removeItem(CLOUD_TOKEN_KEY);
+          btn.disabled = false;
+          updateCloudSyncUI();
+          showToast("الرمز غير صالح أو لا يملك صلاحية gist");
+          return;
+        }
+        const pushed = await pushToCloudGist(false);
+        btn.disabled = false;
+        updateCloudSyncUI();
+        if (pushed) renderAll();
+      });
+    }
+
+    if ($("btnSyncNow")) {
+      $("btnSyncNow").addEventListener("click", async () => {
+        const btn = $("btnSyncNow");
+        btn.disabled = true;
+        btn.textContent = "جاري المزامنة...";
+        const pullRes = await pullFromCloudGist(null, true);
+        if (pullRes.ok) {
+          await pushToCloudGist(false);
+          renderAll();
+        } else {
+          showToast("تعذر المزامنة — تحقق من الاتصال والرمز");
+        }
+        btn.disabled = false;
+        btn.textContent = "مزامنة الآن";
+      });
+    }
+
+    if ($("btnDisconnectCloud")) {
+      $("btnDisconnectCloud").addEventListener("click", () => {
+        if (!confirm("هل تريد فصل المزامنة السحابية على هذا الجهاز؟ (لن تُحذف بياناتك المحلية)")) return;
+        safeStorage.removeItem(CLOUD_TOKEN_KEY);
+        safeStorage.removeItem(CLOUD_GIST_ID_KEY);
+        safeStorage.removeItem(CLOUD_LAST_SYNC_KEY);
+        $("cloudTokenInput").value = "";
+        updateCloudSyncUI();
+        showToast("تم فصل المزامنة السحابية على هذا الجهاز");
+      });
+    }
+
     $("bankSettingsForm").addEventListener("submit", (e) => {
       e.preventDefault();
       state.banks.forEach((b) => {
