@@ -2108,3 +2108,48 @@ select:focus {
     grid-template-columns: 1fr;
   }
 }
+
+/* Gold Profit / Loss Summary Boxes */
+.gold-pl-box {
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gold-pl-box strong {
+  font-size: 0.96rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.gold-pl-box span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.gold-pl-box.profit {
+  background: var(--success-soft);
+  border-color: color-mix(in srgb, var(--success) 28%, transparent);
+}
+
+.gold-pl-box.profit strong {
+  color: var(--success);
+}
+
+.gold-pl-box.loss {
+  background: var(--danger-soft);
+  border-color: color-mix(in srgb, var(--danger) 28%, transparent);
+}
+
+.gold-pl-box.loss strong {
+  color: var(--danger);
+}

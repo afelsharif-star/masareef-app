@@ -916,8 +916,11 @@
 
   function getGoldSummary() {
     const prices = getGoldPrices();
+    const usdEgp = Number(state.gold.usdEgp) || 0;
+    const usdSar = Number(state.gold.usdSar) || 3.75;
     let totalEgp = 0, totalSar = 0, totalUsd = 0, totalGrams = 0;
     let g24 = 0, g21 = 0, g18 = 0;
+    let totalProfitEgp = 0, totalProfitSar = 0, totalLossEgp = 0, totalLossSar = 0;
     let zakatEligible24Grams = 0, zakatDueEgp = 0, zakatDueSar = 0, zakatCount = 0;
     const nowMs = Date.now();
 
@@ -937,6 +940,26 @@
       else if (k === 21) g21 += grams;
       else g18 += grams;
 
+      if (item.paidAmount > 0) {
+        let paidEgp = 0, paidSar = 0;
+        if (item.paidCurrency === "SAR") {
+          paidSar = Number(item.paidAmount) || 0;
+          paidEgp = usdSar > 0 ? paidSar * (usdEgp / usdSar) : 0;
+        } else {
+          paidEgp = Number(item.paidAmount) || 0;
+          paidSar = usdEgp > 0 ? paidEgp * (usdSar / usdEgp) : 0;
+        }
+        const diffEgp = valEgp - paidEgp;
+        const diffSar = valSar - paidSar;
+        if (diffEgp >= 0) {
+          totalProfitEgp += diffEgp;
+          totalProfitSar += Math.max(0, diffSar);
+        } else {
+          totalLossEgp += Math.abs(diffEgp);
+          totalLossSar += Math.abs(diffSar);
+        }
+      }
+
       if (item.buyDate) {
         const diffDays = (nowMs - new Date(item.buyDate).getTime()) / (1000 * 60 * 60 * 24);
         if (diffDays >= 354) {
@@ -951,6 +974,7 @@
     return {
       prices, totalEgp, totalSar, totalUsd, totalGrams,
       g24, g21, g18,
+      totalProfitEgp, totalProfitSar, totalLossEgp, totalLossSar,
       zakatCount, zakatEligible24Grams,
       nisabReached: zakatEligible24Grams >= 85,
       zakatDueEgp, zakatDueSar
@@ -1270,6 +1294,11 @@
 
     $("inputOunceUsd").value = state.gold.ounceUsd;
     $("goldUpdatedBadge").textContent = state.gold.lastUpdated ? `آخر تحديث: ${state.gold.lastUpdated}` : "أسعار قابلة للتعديل المباشر";
+
+    if ($("goldTotalProfitEgp")) $("goldTotalProfitEgp").textContent = `${g.totalProfitEgp > 0 ? "+" : ""}${fmtNum(g.totalProfitEgp)} ج.م`;
+    if ($("goldTotalProfitSar")) $("goldTotalProfitSar").textContent = `${fmtNum(g.totalProfitSar)} ر.س`;
+    if ($("goldTotalLossEgp")) $("goldTotalLossEgp").textContent = `${g.totalLossEgp > 0 ? "-" : ""}${fmtNum(g.totalLossEgp)} ج.م`;
+    if ($("goldTotalLossSar")) $("goldTotalLossSar").textContent = `${fmtNum(g.totalLossSar)} ر.س`;
 
     $("goldTotalEgp").textContent = fmtNum(g.totalEgp);
     $("goldTotalSar").textContent = fmtNum(g.totalSar);

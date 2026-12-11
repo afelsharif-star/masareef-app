@@ -510,13 +510,31 @@
         </div>
       </div>
 
-      <!-- Ounce Control -->
+      <!-- Ounce & Profit/Loss Summary Bar -->
       <div class="card" style="margin-bottom:14px">
-        <div class="form-group">
-          <label for="inputOunceUsd">سعر الأونصة عالميًا (XAU/USD)</label>
-          <div class="input-with-unit">
-            <input type="number" id="inputOunceUsd" step="0.01" min="0" />
-            <span class="unit-tag">USD</span>
+        <div class="ounce-bar" style="margin-bottom:0">
+          <div class="form-group">
+            <label for="inputOunceUsd">سعر الأونصة عالميًا (XAU/USD)</label>
+            <div class="input-with-unit">
+              <input type="number" id="inputOunceUsd" step="0.01" min="0" />
+              <span class="unit-tag">USD</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>مكسب</label>
+            <div class="gold-pl-box profit">
+              <strong id="goldTotalProfitEgp">0.00 ج.م</strong>
+              <span id="goldTotalProfitSar">0.00 ر.س</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>خسارة</label>
+            <div class="gold-pl-box loss">
+              <strong id="goldTotalLossEgp">0.00 ج.م</strong>
+              <span id="goldTotalLossSar">0.00 ر.س</span>
+            </div>
           </div>
         </div>
       </div>
