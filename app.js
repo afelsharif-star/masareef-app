@@ -951,8 +951,9 @@
         }
         const diffEgp = valEgp - paidEgp;
         const diffSar = valSar - paidSar;
-        if (diffEgp >= 0) {
-          totalProfitEgp += diffEgp;
+        const isProfit = item.paidCurrency === "SAR" ? diffSar >= 0 : diffEgp >= 0;
+        if (isProfit) {
+          totalProfitEgp += Math.max(0, diffEgp);
           totalProfitSar += Math.max(0, diffSar);
         } else {
           totalLossEgp += Math.abs(diffEgp);
@@ -1296,9 +1297,9 @@
     $("goldUpdatedBadge").textContent = state.gold.lastUpdated ? `آخر تحديث: ${state.gold.lastUpdated}` : "أسعار قابلة للتعديل المباشر";
 
     if ($("goldTotalProfitEgp")) $("goldTotalProfitEgp").textContent = `${g.totalProfitEgp > 0 ? "+" : ""}${fmtNum(g.totalProfitEgp)} ج.م`;
-    if ($("goldTotalProfitSar")) $("goldTotalProfitSar").textContent = `${fmtNum(g.totalProfitSar)} ر.س`;
+    if ($("goldTotalProfitSar")) $("goldTotalProfitSar").textContent = `${g.totalProfitSar > 0 ? "+" : ""}${fmtNum(g.totalProfitSar)} ر.س`;
     if ($("goldTotalLossEgp")) $("goldTotalLossEgp").textContent = `${g.totalLossEgp > 0 ? "-" : ""}${fmtNum(g.totalLossEgp)} ج.م`;
-    if ($("goldTotalLossSar")) $("goldTotalLossSar").textContent = `${fmtNum(g.totalLossSar)} ر.س`;
+    if ($("goldTotalLossSar")) $("goldTotalLossSar").textContent = `${g.totalLossSar > 0 ? "-" : ""}${fmtNum(g.totalLossSar)} ر.س`;
 
     $("goldTotalEgp").textContent = fmtNum(g.totalEgp);
     $("goldTotalSar").textContent = fmtNum(g.totalSar);

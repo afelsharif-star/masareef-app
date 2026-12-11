@@ -2110,11 +2110,21 @@ select:focus {
 }
 
 /* Gold Profit / Loss Summary Boxes */
+.gold-pl-label.profit {
+  color: var(--success) !important;
+  font-weight: 800;
+}
+
+.gold-pl-label.loss {
+  color: var(--danger) !important;
+  font-weight: 800;
+}
+
 .gold-pl-box {
   min-height: 44px;
   border-radius: var(--radius-sm);
   padding: 7px 12px;
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   background: var(--surface-muted);
   display: flex;
   align-items: center;
@@ -2130,7 +2140,7 @@ select:focus {
 }
 
 .gold-pl-box span {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--text-muted);
   white-space: nowrap;
@@ -2138,18 +2148,20 @@ select:focus {
 
 .gold-pl-box.profit {
   background: var(--success-soft);
-  border-color: color-mix(in srgb, var(--success) 28%, transparent);
+  border-color: color-mix(in srgb, var(--success) 38%, transparent);
 }
 
-.gold-pl-box.profit strong {
+.gold-pl-box.profit strong,
+.gold-pl-box.profit span {
   color: var(--success);
 }
 
 .gold-pl-box.loss {
   background: var(--danger-soft);
-  border-color: color-mix(in srgb, var(--danger) 28%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 38%, transparent);
 }
 
-.gold-pl-box.loss strong {
+.gold-pl-box.loss strong,
+.gold-pl-box.loss span {
   color: var(--danger);
 }
