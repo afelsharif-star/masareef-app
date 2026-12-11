@@ -2235,6 +2235,7 @@
     $("editingGoldId").value = "";
     $("goldGrams").value = "";
     $("goldPaid").value = "";
+    $("goldPaidCurrency").value = "SAR";
     $("goldNote").value = "";
     $("goldNoDate").checked = false;
     $("goldBuyDate").disabled = false;

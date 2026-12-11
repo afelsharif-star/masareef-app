@@ -1,4 +1,4 @@
-const CACHE_NAME = 'masareef-v7';
+const CACHE_NAME = 'masareef-v8';
 const ASSETS = [
   './',
   './index.html',
