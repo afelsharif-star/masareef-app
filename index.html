@@ -777,59 +777,19 @@
           </form>
         </article>
 
-        <!-- Zakat Visual Analytics -->
+        <!-- Zakat Ledger -->
         <article class="card">
-          <div class="card-head">
-            <div>
-              <h3>توزيع مصاريف الزكاة</h3>
-              <p class="card-sub">أشخاص مقابل مؤسسات + التوزيع الشهري خلال العام</p>
+          <div class="ledger-toolbar">
+            <div class="chip-grid" id="zakFilterPills">
+              <button type="button" class="chip-btn active" data-zfilter="all">الكل</button>
+              <button type="button" class="chip-btn" data-zfilter="people">أشخاص</button>
+              <button type="button" class="chip-btn" data-zfilter="organization">مؤسسة</button>
             </div>
+            <input type="search" id="zakSearch" placeholder="ابحث في سجل الزكاة..." style="max-width:240px" />
           </div>
-
-          <div class="donut-box" style="margin-bottom:18px">
-            <div class="donut-wrap">
-              <svg viewBox="0 0 120 120" id="zakatDonutSvg">
-                <circle cx="60" cy="60" r="44" fill="none" stroke="var(--surface-muted)" stroke-width="14" />
-                <circle cx="60" cy="60" r="44" fill="none" stroke="var(--emerald)" stroke-width="14" id="zakDonutPeople" stroke-dasharray="0 276.46" />
-                <circle cx="60" cy="60" r="44" fill="none" stroke="var(--gold)" stroke-width="14" id="zakDonutOrg" stroke-dasharray="0 276.46" />
-              </svg>
-              <div class="donut-center">
-                <strong id="zakDonutTotal">0</strong>
-                <span>ج.م</span>
-              </div>
-            </div>
-
-            <div class="legend-list">
-              <div class="legend-row" data-zfilter-click="people">
-                <span class="legend-left"><i class="dot" style="background:var(--emerald)"></i> أشخاص</span>
-                <strong id="zakPeopleVal">0 ج.م (0%)</strong>
-              </div>
-              <div class="legend-row" data-zfilter-click="organization">
-                <span class="legend-left"><i class="dot" style="background:var(--gold)"></i> مؤسسة</span>
-                <strong id="zakOrgVal">0 ج.م (0%)</strong>
-              </div>
-            </div>
-          </div>
-
-          <div style="font-size:0.82rem;font-weight:700;color:var(--text-secondary);margin-bottom:4px">
-            التوزيع الشهري (<span id="zakYearLabel">2026</span>) — اضغط على أي شهر لعرضه
-          </div>
-          <div id="zakMonthlyBars" class="monthly-bars"></div>
+          <div id="zakatLedgerList" class="entries-list"></div>
         </article>
       </div>
-
-      <!-- Zakat Ledger -->
-      <article class="card">
-        <div class="ledger-toolbar">
-          <div class="chip-grid" id="zakFilterPills">
-            <button type="button" class="chip-btn active" data-zfilter="all">الكل</button>
-            <button type="button" class="chip-btn" data-zfilter="people">أشخاص</button>
-            <button type="button" class="chip-btn" data-zfilter="organization">مؤسسة</button>
-          </div>
-          <input type="search" id="zakSearch" placeholder="ابحث في سجل الزكاة..." style="max-width:240px" />
-        </div>
-        <div id="zakatLedgerList" class="entries-list"></div>
-      </article>
     </section>
   </main>
 
@@ -1106,6 +1066,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

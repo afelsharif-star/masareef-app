@@ -1444,7 +1444,6 @@
      ======================================================================== */
   function renderZakat() {
     $("zakMonthLabel").textContent = `${ARABIC_MONTHS[ui.zakMonth]} ${ui.zakYear}`;
-    $("zakYearLabel").textContent = ui.zakYear;
 
     const z = getZakatSummary();
 
@@ -1477,45 +1476,6 @@
     } else {
       banner.className = "alert-banner hidden";
     }
-
-    // Donut Chart (People vs Organization for current month)
-    const peopleSum = z.monthItems.filter((e) => e.category === "people").reduce((s, e) => s + (Number(e.amount) || 0), 0);
-    const orgSum = z.monthItems.filter((e) => e.category === "organization").reduce((s, e) => s + (Number(e.amount) || 0), 0);
-    const circ = 2 * Math.PI * 44;
-    const pLen = z.monthTotal > 0 ? (peopleSum / z.monthTotal) * circ : 0;
-    const oLen = z.monthTotal > 0 ? (orgSum / z.monthTotal) * circ : 0;
-
-    $("zakDonutPeople").setAttribute("stroke-dasharray", `${pLen} ${circ}`);
-    $("zakDonutPeople").setAttribute("stroke-dashoffset", "0");
-    $("zakDonutOrg").setAttribute("stroke-dasharray", `${oLen} ${circ}`);
-    $("zakDonutOrg").setAttribute("stroke-dashoffset", `${-pLen}`);
-    $("zakDonutTotal").textContent = fmtInt(z.monthTotal);
-
-    const pPct = z.monthTotal > 0 ? Math.round((peopleSum / z.monthTotal) * 100) : 0;
-    const oPct = z.monthTotal > 0 ? Math.round((orgSum / z.monthTotal) * 100) : 0;
-    $("zakPeopleVal").textContent = `${fmtInt(peopleSum)} ج.م (${pPct}%)`;
-    $("zakOrgVal").textContent = `${fmtInt(orgSum)} ج.م (${oPct}%)`;
-
-    // 12-Month Bars
-    const monthlySums = Array(12).fill(0);
-    state.zakat.expenses.forEach((e) => {
-      if (!e.date) return;
-      const [yy, mm] = e.date.split("-").map(Number);
-      if (yy === ui.zakYear && mm >= 1 && mm <= 12) {
-        monthlySums[mm - 1] += Number(e.amount) || 0;
-      }
-    });
-    const maxM = Math.max(...monthlySums, 1);
-    $("zakMonthlyBars").innerHTML = monthlySums
-      .map((val, idx) => {
-        const h = val > 0 ? Math.max(8, Math.round((val / maxM) * 115)) : 4;
-        return `
-          <button type="button" class="month-bar-col ${idx === ui.zakMonth ? "active" : ""}" data-zak-month="${idx}" title="${ARABIC_MONTHS[idx]}: ${fmtInt(val)} ج.م">
-            <div class="month-bar-fill" style="height:${h}px"></div>
-            <span class="month-bar-label">${idx + 1}</span>
-          </button>`;
-      })
-      .join("");
 
     // Zakat Ledger
     const q = ($("zakSearch").value || "").trim().toLowerCase();
