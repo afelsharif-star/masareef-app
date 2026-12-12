@@ -2302,11 +2302,80 @@
     }
   }
 
+  function formatIsoToDMYDisplay(iso) {
+    if (!iso) return "";
+    const parts = String(iso).split("-");
+    if (parts.length !== 3) return iso;
+    return `${parts[2]} - ${parts[1]} - ${parts[0]}`;
+  }
+
+  function initDateInputsDMY() {
+    const valDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    const disDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "disabled");
+    document.querySelectorAll('input[type="date"]').forEach((input) => {
+      if (input.dataset.dmyReady) return;
+      input.dataset.dmyReady = "1";
+
+      const wrap = document.createElement("div");
+      wrap.className = "date-dmy-wrap";
+
+      const display = document.createElement("span");
+      display.className = "date-dmy-display";
+      display.setAttribute("dir", "ltr");
+
+      const icon = document.createElement("span");
+      icon.className = "date-dmy-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(display);
+      wrap.appendChild(icon);
+      wrap.appendChild(input);
+
+      const syncDisplay = () => {
+        const v = valDesc ? valDesc.get.call(input) : input.value;
+        if (v) {
+          display.textContent = formatIsoToDMYDisplay(v);
+          display.classList.remove("is-placeholder");
+        } else {
+          display.textContent = "يوم - شهر - سنة";
+          display.classList.add("is-placeholder");
+        }
+        wrap.classList.toggle("is-disabled", !!input.disabled);
+      };
+
+      if (valDesc && valDesc.configurable) {
+        Object.defineProperty(input, "value", {
+          get() { return valDesc.get.call(this); },
+          set(v) { valDesc.set.call(this, v); syncDisplay(); }
+        });
+      }
+      if (disDesc && disDesc.configurable) {
+        Object.defineProperty(input, "disabled", {
+          get() { return disDesc.get.call(this); },
+          set(v) { disDesc.set.call(this, v); syncDisplay(); }
+        });
+      }
+
+      input.addEventListener("input", syncDisplay);
+      input.addEventListener("change", syncDisplay);
+      input.addEventListener("click", () => {
+        if (!input.disabled && typeof input.showPicker === "function") {
+          try { input.showPicker(); } catch {}
+        }
+      });
+
+      syncDisplay();
+    });
+  }
+
   /* ========================================================================
      Init
      ======================================================================== */
   function init() {
     initTheme();
+    initDateInputsDMY();
     initLock();
     $("expDate").value = todayISO;
     $("goldBuyDate").value = todayISO;

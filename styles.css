@@ -2280,3 +2280,78 @@ select:focus {
 .gold-pl-box.loss span {
   color: var(--danger);
 }
+
+/* Uniform DD-MM-YYYY Date Input Wrapper */
+.date-dmy-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  color: var(--text);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  cursor: pointer;
+}
+
+.date-dmy-wrap:focus-within {
+  border-color: var(--emerald);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--emerald-soft);
+}
+
+.date-dmy-wrap.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.date-dmy-display {
+  font-size: 0.94rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.date-dmy-display.is-placeholder {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.date-dmy-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.date-dmy-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.date-dmy-wrap > input[type="date"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.date-dmy-wrap.is-disabled > input[type="date"] {
+  cursor: not-allowed;
+}

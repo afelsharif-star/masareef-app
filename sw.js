@@ -1,9 +1,9 @@
-const CACHE_NAME = 'masareef-v12';
+const CACHE_NAME = 'masareef-v13';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=10',
-  './app.js?v=12',
+  './styles.css?v=13',
+  './app.js?v=13',
   './manifest.json',
   './icon.webp'
 ];
