@@ -106,6 +106,20 @@
     return `${parts[0]}-${parts[1]}-${parts[2]}`;
   }
 
+  function nowTimeStr() {
+    const d = new Date();
+    let h = d.getHours();
+    const m = String(d.getMinutes()).padStart(2, "0");
+    const period = h >= 12 ? "م" : "ص";
+    h = h % 12 || 12;
+    return `${String(h).padStart(2, "0")}:${m} ${period}`;
+  }
+
+  function formatDateTimeAr(iso, time) {
+    const d = formatDateAr(iso);
+    return time ? `${d} • ${time}` : d;
+  }
+
   function fmtNum(val, decimals = 2) {
     const num = Number(val) || 0;
     return num.toLocaleString("en-US", {
@@ -1187,7 +1201,7 @@
                   </div>
                   <div class="entry-meta">
                     <span>${escapeHtml(b.name)}</span>
-                    <span>${formatDateAr(ln.date)}</span>
+                    <span>${formatDateTimeAr(ln.date, ln.time)}</span>
                   </div>
                 </div>
               </div>
@@ -1261,7 +1275,7 @@
                   </div>
                   <div class="entry-meta">
                     <span>${escapeHtml(b.name)}</span>
-                    <span>${formatDateAr(ex.date)}</span>
+                    <span>${formatDateTimeAr(ex.date, ex.time)}</span>
                   </div>
                 </div>
               </div>
@@ -1290,7 +1304,7 @@
                   </div>
                   <div class="entry-meta">
                     <span>${escapeHtml(b.name)}</span>
-                    <span>${formatDateAr(dp.date)}</span>
+                    <span>${formatDateTimeAr(dp.date, dp.time)}</span>
                   </div>
                 </div>
               </div>
@@ -1397,7 +1411,7 @@
                     ${zakatHtml}
                   </div>
                   <div class="entry-meta">
-                    <span>${item.buyDate ? "شراء: " + formatDateAr(item.buyDate) : "بدون تاريخ شراء"}</span>
+                    <span>${item.buyDate ? "شراء: " + formatDateTimeAr(item.buyDate, item.time) : (item.time ? "الوقت: " + item.time : "بدون تاريخ شراء")}</span>
                     ${item.note ? `<span>• ${escapeHtml(item.note)}</span>` : ""}
                   </div>
                 </div>
@@ -1518,7 +1532,7 @@
                     <span>${escapeHtml(item.note || (isPeople ? "مساعدة أشخاص" : "تبرع لمؤسسة"))}</span>
                     <span class="mini-pill">${isPeople ? "أشخاص" : "مؤسسة"}</span>
                   </div>
-                  <div class="entry-meta"><span>${formatDateAr(item.date)}</span></div>
+                  <div class="entry-meta"><span>${formatDateTimeAr(item.date, item.time)}</span></div>
                 </div>
               </div>
               <div class="entry-right">
@@ -1861,13 +1875,15 @@
       const amt = parseFloat($("expAmount").value);
       if (!amt || amt <= 0) return showToast("أدخل مبلغًا صحيحًا");
       const editId = $("editingExpId").value;
+      const existingExp = editId ? state.expenses.find((x) => x.id === editId) : null;
       const payload = {
         id: editId || uid(),
         bankId: ui.expSelectedBank,
         category: ui.expSelectedCat,
         amount: amt,
         note: $("expNote").value.trim(),
-        date: $("expDate").value || todayISO
+        date: $("expDate").value || todayISO,
+        time: existingExp ? (existingExp.time || "") : nowTimeStr()
       };
       if (editId) {
         const idx = state.expenses.findIndex((x) => x.id === editId);
@@ -1904,7 +1920,8 @@
         amount: amt,
         source: ui.depSelectedSource,
         note: $("depNote").value.trim(),
-        date: $("depDate").value || todayISO
+        date: $("depDate").value || todayISO,
+        time: nowTimeStr()
       });
       saveState();
       $("depositForm").reset();
@@ -1933,6 +1950,7 @@
         amount: amt,
         note,
         date: $("loanDate").value || todayISO,
+        time: nowTimeStr(),
         settled: false
       });
       saveState();
@@ -1972,6 +1990,7 @@
       const grams = parseFloat($("goldGrams").value);
       if (!grams || grams <= 0) return showToast("أدخل الوزن بالجرام بشكل صحيح");
       const editId = $("editingGoldId").value;
+      const existingGold = editId ? state.gold.entries.find((x) => x.id === editId) : null;
       const payload = {
         id: editId || uid(),
         karat: ui.goldSelectedKarat,
@@ -1980,6 +1999,7 @@
         paidAmount: parseFloat($("goldPaid").value) || 0,
         paidCurrency: $("goldPaidCurrency").value,
         buyDate: $("goldNoDate").checked ? "" : $("goldBuyDate").value,
+        time: existingGold ? (existingGold.time || "") : nowTimeStr(),
         note: $("goldNote").value.trim()
       };
       if (editId) {
@@ -2009,7 +2029,8 @@
         amount: amt,
         category: ui.zakSelectedCat,
         note: $("zakNote").value.trim(),
-        date: $("zakDate").value || todayISO
+        date: $("zakDate").value || todayISO,
+        time: nowTimeStr()
       });
       saveState();
       $("zakAmount").value = "";
