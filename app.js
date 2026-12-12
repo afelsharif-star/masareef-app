@@ -1682,7 +1682,9 @@
       }
       const delExp = e.target.closest("[data-del-exp]");
       if (delExp) {
-        state.expenses = state.expenses.filter((x) => x.id !== delExp.dataset.delExp);
+        const delId = delExp.dataset.delExp;
+        state.expenses = state.expenses.filter((x) => x.id !== delId);
+        state.zakat.expenses = state.zakat.expenses.filter((z) => z.linkedExpId !== delId);
         saveState();
         renderAll();
         showToast("تم حذف المصروف");
@@ -1868,6 +1870,43 @@
       renderZakat();
     });
 
+    function syncLinkedZakatFromExpense(exp) {
+      const existingIdx = state.zakat.expenses.findIndex((z) => z.linkedExpId === exp.id);
+      if (exp.category !== "zakat") {
+        if (existingIdx !== -1) state.zakat.expenses.splice(existingIdx, 1);
+        return false;
+      }
+      const bank = getBankById(exp.bankId);
+      const usdEgp = Number(state.gold.usdEgp) || 50;
+      const usdSar = Number(state.gold.usdSar) || 3.75;
+      const sarToEgp = usdSar > 0 ? usdEgp / usdSar : 13.33;
+      const isSar = bank && bank.currency === "SAR";
+      const amountEgp = isSar ? Math.round((Number(exp.amount) || 0) * sarToEgp) : (Number(exp.amount) || 0);
+      const baseNote = exp.note || `زكاة من ${bank ? bank.name : "مصاريفي"}`;
+      const note = isSar ? `${baseNote} (${fmtNum(exp.amount)} ر.س)` : baseNote;
+
+      if (existingIdx !== -1) {
+        state.zakat.expenses[existingIdx] = {
+          ...state.zakat.expenses[existingIdx],
+          amount: amountEgp,
+          note,
+          date: exp.date,
+          time: exp.time || state.zakat.expenses[existingIdx].time || ""
+        };
+      } else {
+        state.zakat.expenses.unshift({
+          id: uid(),
+          linkedExpId: exp.id,
+          amount: amountEgp,
+          category: "people",
+          note,
+          date: exp.date,
+          time: exp.time || nowTimeStr()
+        });
+      }
+      return true;
+    }
+
     // Expense Form Submit
     $("expenseForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -1884,16 +1923,17 @@
         date: $("expDate").value || todayISO,
         time: existingExp ? (existingExp.time || "") : nowTimeStr()
       };
+      const syncedZakat = syncLinkedZakatFromExpense(payload);
       if (editId) {
         const idx = state.expenses.findIndex((x) => x.id === editId);
         if (idx !== -1) state.expenses[idx] = payload;
         resetExpenseForm();
-        showToast("تم تحديث المصروف");
+        showToast(syncedZakat ? "تم تحديث المصروف وتحديث «زكاتي»" : "تم تحديث المصروف");
       } else {
         state.expenses.unshift(payload);
         $("expAmount").value = "";
         $("expNote").value = "";
-        showToast("تمت إضافة المصروف وخصمه من الرصيد");
+        showToast(syncedZakat ? "تم خصم المبلغ من الرصيد وإضافته وخصمه من «زكاتي»" : "تمت إضافة المصروف وخصمه من الرصيد");
       }
       saveState();
       renderAll();
