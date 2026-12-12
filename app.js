@@ -15,13 +15,12 @@
   ];
 
   const EXPENSE_CATEGORIES = [
-    { id: "groceries", name: "مقاضي البيت", color: "#0f6b4b" },
+    { id: "groceries", name: "مقاضي أنا", color: "#0f6b4b" },
+    { id: "egypt", name: "مصاريف مصر", color: "#2563eb" },
+    { id: "zakat", name: "زكاة", color: "#157f4b" },
     { id: "bills", name: "فواتير", color: "#0d7c85" },
-    { id: "transport", name: "مواصلات", color: "#d4af37" },
-    { id: "health", name: "صحة", color: "#c63636" },
-    { id: "dining", name: "مطاعم", color: "#d97706" },
-    { id: "shopping", name: "تسوق", color: "#2563eb" },
-    { id: "education", name: "تعليم", color: "#7c3aed" },
+    { id: "transport", name: "سيارة", color: "#d4af37" },
+    { id: "dining", name: "مطعم", color: "#d97706" },
     { id: "other", name: "أخرى", color: "#64748b" }
   ];
 
