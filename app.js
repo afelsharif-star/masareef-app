@@ -103,7 +103,7 @@
     if (!iso) return "بدون تاريخ";
     const parts = iso.split("-");
     if (parts.length !== 3) return iso;
-    return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    return `${parts[0]}-${parts[1]}-${parts[2]}`;
   }
 
   function fmtNum(val, decimals = 2) {
@@ -2306,7 +2306,7 @@
     if (!iso) return "";
     const parts = String(iso).split("-");
     if (parts.length !== 3) return iso;
-    return `${parts[2]} - ${parts[1]} - ${parts[0]}`;
+    return `${parts[0]} - ${parts[1]} - ${parts[2]}`;
   }
 
   function initDateInputsDMY() {
