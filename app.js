@@ -297,7 +297,12 @@
   }
 
   async function ghApiFetch(url, token, options = {}) {
-    const res = await fetch(url, {
+    const method = (options.method || "GET").toUpperCase();
+    const finalUrl = method === "GET"
+      ? `${url}${url.includes("?") ? "&" : "?"}_t=${Date.now()}`
+      : url;
+    const res = await fetch(finalUrl, {
+      cache: "no-store",
       ...options,
       headers: {
         Accept: "application/vnd.github+json",
@@ -435,12 +440,23 @@
     }
   }
 
+  let lastAutoPullAt = 0;
+
   function scheduleCloudPush() {
     if (!safeStorage.getItem(CLOUD_TOKEN_KEY)) return;
     clearTimeout(cloudPushTimer);
     cloudPushTimer = setTimeout(() => {
       pushToCloudGist(true);
-    }, 1800);
+    }, 600);
+  }
+
+  function autoPullIfVisible() {
+    if (!safeStorage.getItem(CLOUD_TOKEN_KEY)) return;
+    if (document.visibilityState !== "visible") return;
+    const now = Date.now();
+    if (now - lastAutoPullAt < 5000) return;
+    lastAutoPullAt = now;
+    pullFromCloudGist(null, true);
   }
 
   function updateCloudSyncUI() {
@@ -454,6 +470,7 @@
     if ($("cloudTokenInput") && document.activeElement !== $("cloudTokenInput")) {
       $("cloudTokenInput").value = token ? "••••••••••••••••" : "";
     }
+    if ($("btnTopSync")) $("btnTopSync").classList.toggle("hidden", !token);
     if ($("btnSyncNow")) $("btnSyncNow").classList.toggle("hidden", !token);
     if ($("btnDisconnectCloud")) $("btnDisconnectCloud").classList.toggle("hidden", !token);
     if ($("btnSaveCloudSync")) {
@@ -461,15 +478,17 @@
     }
   }
 
-  function saveState() {
+  function saveState(syncCloud = true) {
     if (!activeAccount || !activePin) return;
     const acc = activeAccount;
     const pin = activePin;
     encryptVault(state, pin, acc.salt)
       .then((enc) => {
         safeStorage.setItem(VAULT_PREFIX + acc.id, enc);
-        safeStorage.setItem(CLOUD_UPDATED_KEY, String(Date.now()));
-        scheduleCloudPush();
+        if (syncCloud) {
+          safeStorage.setItem(CLOUD_UPDATED_KEY, String(Date.now()));
+          scheduleCloudPush();
+        }
       })
       .catch(() => {
         showToast("تعذر حفظ البيانات المشفرة");
@@ -2273,7 +2292,7 @@
       if (sar > 0) state.gold.usdSar = Number(sar.toFixed(2));
       const now = new Date();
       state.gold.lastUpdated = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-      saveState();
+      saveState(false);
       renderAll();
       if (!silent) showToast("تم تحديث أسعار الصرف المباشرة");
     } catch {
@@ -2296,7 +2315,30 @@
     if ($("btnRefreshFx")) {
       $("btnRefreshFx").addEventListener("click", () => refreshLiveFx(false));
     }
+    if ($("btnTopSync")) {
+      $("btnTopSync").addEventListener("click", async () => {
+        const btn = $("btnTopSync");
+        btn.style.opacity = "0.5";
+        try {
+          const pullRes = await pullFromCloudGist(null, true);
+          if (pullRes.ok && pullRes.updated) {
+            showToast("تم جلب أحدث البيانات من السحابة");
+          } else {
+            await pushToCloudGist(false);
+          }
+        } finally {
+          btn.style.opacity = "";
+        }
+      });
+    }
     renderAll();
+
+    // Auto-pull latest cloud data when returning to app or every 25s while open
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") autoPullIfVisible();
+    });
+    window.addEventListener("focus", autoPullIfVisible);
+    setInterval(autoPullIfVisible, 25 * 1000);
 
     // Auto-fetch live exchange rates on load and every 5 minutes
     refreshLiveFx(true);
