@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=18" />
 </head>
 <body>
   <!-- Multi-User Encrypted Account Screen -->
@@ -378,7 +378,12 @@
           <div class="hero-banner hero-emerald" style="margin-bottom:0">
             <div class="hero-top-row">
               <span class="hero-eyebrow">ملخص مصاريف الشهر</span>
-              <span class="hero-badge" id="expMonthCountBadge">0 مصروف</span>
+              <div class="hero-top-controls">
+                <select id="expHeroCatFilter" class="hero-cat-select" aria-label="اختر القسم">
+                  <option value="all">كل الأقسام</option>
+                </select>
+                <span class="hero-badge" id="expMonthCountBadge">0 مصروف</span>
+              </div>
             </div>
             <div class="dual-totals">
               <div>
@@ -1069,6 +1074,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>

@@ -1162,17 +1162,35 @@
     ).join("");
 
     // Monthly Summary Totals
+    const heroCatSel = $("expHeroCatFilter");
+    if (heroCatSel) {
+      const currentVal = heroCatSel.value || "all";
+      const expectedCount = EXPENSE_CATEGORIES.length + 1;
+      if (heroCatSel.options.length !== expectedCount) {
+        heroCatSel.innerHTML =
+          `<option value="all">كل الأقسام</option>` +
+          EXPENSE_CATEGORIES.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+        heroCatSel.value = currentVal;
+      }
+    }
+    const selectedHeroCat = heroCatSel ? heroCatSel.value : "all";
+    const summaryExps = selectedHeroCat === "all"
+      ? monthExps
+      : monthExps.filter((e) => e.category === selectedHeroCat);
+
     let totalSar = 0, totalEgp = 0;
     const catCounts = {}, bankCounts = {};
-    monthExps.forEach((e) => {
+    summaryExps.forEach((e) => {
       const b = getBankById(e.bankId);
       if (b.currency === "SAR") totalSar += Number(e.amount) || 0;
       else totalEgp += Number(e.amount) || 0;
+    });
+    monthExps.forEach((e) => {
       catCounts[e.category] = (catCounts[e.category] || 0) + 1;
       bankCounts[e.bankId] = (bankCounts[e.bankId] || 0) + 1;
     });
 
-    $("expMonthCountBadge").textContent = `${monthExps.length} مصروف`;
+    $("expMonthCountBadge").textContent = `${summaryExps.length} مصروف`;
     $("expTotalSar").textContent = fmtNum(totalSar);
     $("expTotalEgp").textContent = fmtNum(totalEgp);
 
@@ -1942,6 +1960,7 @@
     $("btnCancelExpEdit").addEventListener("click", resetExpenseForm);
     $("expSearch").addEventListener("input", renderExpenses);
     $("expSort").addEventListener("change", renderExpenses);
+    if ($("expHeroCatFilter")) $("expHeroCatFilter").addEventListener("change", renderExpenses);
 
     // Deposit & Loan Modals
     $("btnOpenDeposit").addEventListener("click", () => {
